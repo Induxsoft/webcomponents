@@ -158,6 +158,8 @@
       "nodo:mousedown": 2,
       "document:mousemove": 2,
       "document:mouseup": 2,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -185,7 +187,8 @@
           "      <input type=\"text\" id=\"__table_input\" class=\"Editable-Input-Number\" inputmode=\"text\" autocomplete=\"off\" {value=\"=1/0\" foco}></input>",
           "     </div>"
          ]
-        ]
+        ],
+        [37,0,["<style data-et=\"f9\">"," @@ESTILO sha256:f94b598f39ecc109","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -251,6 +254,8 @@
       "nodo:mousedown": 2,
       "document:mousemove": 2,
       "document:mouseup": 2,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 1,

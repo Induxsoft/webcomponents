@@ -1,0 +1,4 @@
+td.EdiTable-Cell[data-cell="Id"], td.EdiTable-Cell[data-cell="Nombre"], td.EdiTable-Cell[data-cell="Teléfono"], td.EdiTable-Cell[data-cell="Estado"], td.EdiTable-Cell[data-cell="Id"] .EdiTable-Selector, td.EdiTable-Cell[data-cell="Nombre"] .EdiTable-Selector, td.EdiTable-Cell[data-cell="Teléfono"] .EdiTable-Selector, td.EdiTable-Cell[data-cell="Estado"] .EdiTable-Selector{ cursor: default; }
+td.EdiTable-Cell[data-cell="Editable"], td.EdiTable-Cell[data-cell="Editable"] .EdiTable-Selector{ cursor: cell; }
+td.EdiTable-Cell input, td.EdiTable-Cell textarea, td.EdiTable-Cell select, td.EdiTable-Cell [contenteditable]{ cursor: auto; }
+td.EdiTable-Cell input[type=checkbox], td.EdiTable-Cell input[type=radio], td.EdiTable-Cell button, td.EdiTable-Cell a[href], td.EdiTable-Cell .collapse-btn, td.EdiTable-Cell .et-clickable{ cursor: pointer; }

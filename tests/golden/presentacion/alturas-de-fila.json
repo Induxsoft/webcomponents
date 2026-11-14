@@ -592,6 +592,8 @@
       "nodo:mousedown": 12,
       "document:mousemove": 12,
       "document:mouseup": 12,
+      "nodo:pointerover": 6,
+      "nodo:dblclick": 3,
       "window:beforeprint": 3,
       "window:afterprint": 3
      },
@@ -632,7 +634,8 @@
           "       \"Texto muy largo Texto muy largo Texto muy largo Texto muy largo Texto muy largo Texto muy largo Texto muy largo Texto muy largo Texto muy largo Texto muy largo Texto muy largo Texto muy largo \"",
           "      </div>"
          ]
-        ]
+        ],
+        [61,0,["<style data-et=\"f9\">"," @@ESTILO sha256:fef03c5520fde23d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -758,6 +761,8 @@
       "nodo:mousedown": 12,
       "document:mousemove": 12,
       "document:mouseup": 12,
+      "nodo:pointerover": 6,
+      "nodo:dblclick": 3,
       "window:beforeprint": 3,
       "window:afterprint": 3,
       "nodo:click:remove": 1,

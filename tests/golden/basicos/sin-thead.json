@@ -118,7 +118,16 @@
     "callbacksTruncados": 0,
     "errores": [],
     "consola": [],
-    "internos": {"listeners":{"document:DOMContentLoaded":2,"window:beforeprint":1,"window:afterprint":1},"intervalos":1}
+    "internos": {
+     "listeners": {
+      "document:DOMContentLoaded": 2,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
+      "window:beforeprint": 1,
+      "window:afterprint": 1
+     },
+     "intervalos": 1
+    }
    }
   },
   {

@@ -841,6 +841,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -875,7 +877,8 @@
           "       \"Producto ficticio 5\"",
           "      </div>"
          ]
-        ]
+        ],
+        [589,0,["<style data-et=\"f9\">"," @@ESTILO sha256:8574593e2765420d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -934,6 +937,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -1440,6 +1445,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -1647,6 +1654,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -1888,6 +1897,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,

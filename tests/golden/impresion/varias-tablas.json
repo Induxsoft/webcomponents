@@ -363,6 +363,8 @@
       "nodo:mousedown": 6,
       "document:mousemove": 6,
       "document:mouseup": 6,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2
      },

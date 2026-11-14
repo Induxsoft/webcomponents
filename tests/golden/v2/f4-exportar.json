@@ -345,6 +345,8 @@
       "document:mousemove": 5,
       "document:mouseup": 5,
       "nodo:click": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },

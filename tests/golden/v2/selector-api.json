@@ -335,6 +335,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -367,7 +369,8 @@
          ]
         ],
         [102,1,["    <td class=\"EdiTable-Cell hidde-col\" data-cell=\"Nombre\">"]],
-        [129,1,["    <td class=\"EdiTable-Cell hidde-col\" data-cell=\"Nombre\">"]]
+        [129,1,["    <td class=\"EdiTable-Cell hidde-col\" data-cell=\"Nombre\">"]],
+        [153,0,["<style data-et=\"f9\">"," @@ESTILO sha256:8574593e2765420d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -525,6 +528,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 2,
@@ -811,6 +816,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 4,

@@ -338,6 +338,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -394,7 +396,8 @@
           "       \"P-001\"",
           "      </div>"
          ]
-        ]
+        ],
+        [156,0,["<style data-et=\"f9\">"," @@ESTILO sha256:2fe88b83dfbf5ec4","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -468,6 +471,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 2,

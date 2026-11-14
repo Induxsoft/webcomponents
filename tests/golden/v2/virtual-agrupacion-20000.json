@@ -20603,6 +20603,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -20768,7 +20770,7 @@
         [415,1,["    <td class=\"EdiTable-Cell hidde-col\" data-cell=\"Marca\">"]],
         [417,1,["      \"X\""]],
         [421,18,["   <tr class=\"et-spacer\" aria-hidden=\"true\" style=\"height: 559775px;\"></tr>"]],
-        [445,0,["<style data-et=\"f6\">"," @@ESTILO sha256:16444ac64820f51d","</style>"]]
+        [445,0,["<style data-et=\"f6\">"," @@ESTILO sha256:e2896c2c6b067c81","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -20841,6 +20843,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 7,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -20848,7 +20852,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 6,
-      "nodo:dblclick": 6,
       "nodo:keydown": 6
      },
      "intervalos": 1
@@ -21207,6 +21210,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 8,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -21214,7 +21219,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 7,
-      "nodo:dblclick": 7,
       "nodo:keydown": 7
      },
      "intervalos": 1
@@ -21439,6 +21443,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 12,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -21446,7 +21452,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 11,
-      "nodo:dblclick": 11,
       "nodo:keydown": 11
      },
      "intervalos": 1
@@ -21897,6 +21902,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 26,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -21904,7 +21911,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 25,
-      "nodo:dblclick": 25,
       "nodo:keydown": 25
      },
      "intervalos": 1
@@ -22421,6 +22427,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 40,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -22428,7 +22436,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 39,
-      "nodo:dblclick": 39,
       "nodo:keydown": 39
      },
      "intervalos": 1
@@ -22739,6 +22746,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 49,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -22746,7 +22755,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 48,
-      "nodo:dblclick": 48,
       "nodo:keydown": 48
      },
      "intervalos": 1

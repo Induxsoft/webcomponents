@@ -162,6 +162,8 @@
       "nodo:mousedown": 2,
       "document:mousemove": 2,
       "document:mouseup": 2,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -187,7 +189,8 @@
          [
           "      <input type=\"number\" id=\"__table_input\" class=\"Editable-Input-Number\" step=\"any\" {value=\"\" foco}></input>"
          ]
-        ]
+        ],
+        [39,0,["<style data-et=\"f9\">"," @@ESTILO sha256:f94b598f39ecc109","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -261,6 +264,8 @@
       "nodo:mousedown": 2,
       "document:mousemove": 2,
       "document:mouseup": 2,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 1,

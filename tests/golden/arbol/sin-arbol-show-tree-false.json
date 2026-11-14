@@ -298,6 +298,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -325,7 +327,8 @@
           "       \"Hijo A1\"",
           "      </div>"
          ]
-        ]
+        ],
+        [152,0,["<style data-et=\"f9\">"," @@ESTILO sha256:c537a5a82eea286d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -429,6 +432,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 1,

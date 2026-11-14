@@ -22,7 +22,7 @@
        " @@ESTILO sha256:2709534b750a5578",
        "</style>",
        "\"\\n            \"",
-       "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\"></div>",
+       "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\" style=\"display: none;\"></div>",
        "<div style=\"min-height: 2rem; max-height: 100%; overflow: auto; padding-bottom: 5px\">",
        " <table id=\"t1\" class=\"et-has-fixed\">",
        "  <thead>",
@@ -302,7 +302,7 @@
        " @@ESTILO sha256:9be4900c13c8a05c",
        "</style>",
        "<style data-et=\"f6\">",
-       " @@ESTILO sha256:16444ac64820f51d",
+       " @@ESTILO sha256:e2896c2c6b067c81",
        "</style>"
       ],
       "shadowEsElGuardado": true,
@@ -523,6 +523,8 @@
       "nodo:drop": 1,
       "nodo:dragstart": 1,
       "nodo:dragend": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -871,9 +873,10 @@
       "nodo:drop": 1,
       "nodo:dragstart": 3,
       "nodo:dragend": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 7,
       "window:beforeprint": 1,
       "window:afterprint": 1,
-      "nodo:dblclick": 6,
       "nodo:keydown": 8
      },
      "intervalos": 1
@@ -1096,7 +1099,7 @@
          8,
          11,
          [
-          "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\"></div>",
+          "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\" style=\"display: none;\"></div>",
           "<div style=\"min-height: 2rem; max-height: 100%; overflow: auto; padding-bottom: 5px\" class=\"\">"
          ]
         ],

@@ -284,6 +284,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -389,7 +391,8 @@
           "       \"2\"",
           "      </div>"
          ]
-        ]
+        ],
+        [145,0,["<style data-et=\"f9\">"," @@ESTILO sha256:fef03c5520fde23d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -473,6 +476,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 1,
@@ -601,6 +606,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 2,

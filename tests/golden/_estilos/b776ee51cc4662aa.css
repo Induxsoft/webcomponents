@@ -1,0 +1,10 @@
+table:not(.et-cards):not(.table-cards) > tbody > tr:not(.et-spacer) > td.EdiTable-Cell:not(.et-pill):not(:has(input:not([type=checkbox]), select, textarea)) .cell-content{ display:block !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:var(--et-cell-max-width, 24em); }
+table:not(.et-cards):not(.table-cards) > tbody > tr:not(.et-spacer) > td.EdiTable-Cell:not(:has(input:not([type=checkbox]), select, textarea)) .cell-content > .EdiTable-Selector{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+table:not(.et-cards):not(.table-cards) > thead > tr > th{ white-space:nowrap; }
+table:not(.et-cards):not(.table-cards) > thead > tr > th > span:first-child{ display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+@media screen and (min-width: 769px){
+table.table-cards:not(.et-cards) > tbody > tr:not(.et-spacer) > td.EdiTable-Cell:not(.et-pill):not(:has(input:not([type=checkbox]), select, textarea)) .cell-content{ display:block !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:var(--et-cell-max-width, 24em); }
+table.table-cards:not(.et-cards) > tbody > tr:not(.et-spacer) > td.EdiTable-Cell:not(:has(input:not([type=checkbox]), select, textarea)) .cell-content > .EdiTable-Selector{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+table.table-cards:not(.et-cards) > thead > tr > th{ white-space:nowrap; }
+table.table-cards:not(.et-cards) > thead > tr > th > span:first-child{ display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+}

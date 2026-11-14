@@ -335,6 +335,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -814,7 +816,8 @@
         [109,1,["      \"P-001\""]],
         [114,1,["      \"Pintura\""]],
         [119,1,["      \"10\""]],
-        [123,1,["   <tr id=\"\" parent=\"\" indent=\"0\">"]]
+        [123,1,["   <tr id=\"\" parent=\"\" indent=\"0\">"]],
+        [156,0,["<style data-et=\"f9\">"," @@ESTILO sha256:5c3d011c03dc79c1","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -1003,7 +1006,8 @@
           "     </div>",
           "    </td>"
          ]
-        ]
+        ],
+        [157,1,[" @@ESTILO sha256:8574593e2765420d"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",

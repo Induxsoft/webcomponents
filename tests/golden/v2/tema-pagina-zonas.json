@@ -1229,6 +1229,8 @@
       "nodo:mousedown": 20,
       "document:mousemove": 20,
       "document:mouseup": 20,
+      "nodo:pointerover": 10,
+      "nodo:dblclick": 5,
       "window:beforeprint": 5,
       "window:afterprint": 5
      },
@@ -1269,7 +1271,8 @@
           "       \"Abarrotes de Prueba\"",
           "      </div>"
          ]
-        ]
+        ],
+        [108,0,["<style data-et=\"f9\">"," @@ESTILO sha256:9bf2df5b1a196d46","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -1381,6 +1384,8 @@
       "nodo:mousedown": 20,
       "document:mousemove": 20,
       "document:mouseup": 20,
+      "nodo:pointerover": 10,
+      "nodo:dblclick": 5,
       "window:beforeprint": 5,
       "window:afterprint": 5,
       "nodo:click:remove": 1,

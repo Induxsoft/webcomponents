@@ -3047,6 +3047,8 @@
       "nodo:mousedown": 7,
       "document:mousemove": 7,
       "document:mouseup": 7,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "otro:change": 1
@@ -3075,7 +3077,8 @@
           "       \"PRB-370\"",
           "      </div>"
          ]
-        ]
+        ],
+        [2365,0,["<style data-et=\"f9\">"," @@ESTILO sha256:6c3e09e214a79929","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -3183,6 +3186,8 @@
       "nodo:mousedown": 7,
       "document:mousemove": 7,
       "document:mouseup": 7,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "otro:change": 1,
@@ -4721,6 +4726,8 @@
       "nodo:mousedown": 7,
       "document:mousemove": 7,
       "document:mouseup": 7,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "otro:change": 1,
@@ -5027,6 +5034,8 @@
       "nodo:mousedown": 7,
       "document:mousemove": 7,
       "document:mouseup": 7,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "otro:change": 1,
@@ -6083,6 +6092,8 @@
       "nodo:mousedown": 7,
       "document:mousemove": 7,
       "document:mouseup": 7,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "otro:change": 1,

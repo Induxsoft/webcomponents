@@ -25,7 +25,7 @@
        " @@ESTILO sha256:2709534b750a5578",
        "</style>",
        "\"\\n            \"",
-       "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\"></div>",
+       "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\" style=\"display: none;\"></div>",
        "<div style=\"min-height: 2rem; max-height: 100%; overflow: auto; padding-bottom: 5px\">",
        " <table id=\"t1\" class=\"et-has-fixed\">",
        "  <thead>",
@@ -329,7 +329,7 @@
        " @@ESTILO sha256:9be4900c13c8a05c",
        "</style>",
        "<style data-et=\"f6\">",
-       " @@ESTILO sha256:16444ac64820f51d",
+       " @@ESTILO sha256:e2896c2c6b067c81",
        "</style>"
       ],
       "shadowEsElGuardado": true,
@@ -459,7 +459,7 @@
        "scroll = {\"contenedor\":[0,0]}"
       ],
       "estilos": [
-       "host = display:block;position:static;width:820px;height:334px;color:rgb(0, 0, 0);background-color:rgba(0, 0, 0, 0);font-weight:400;text-align:start;visibility:visible;overflow-x:visible;overflow-y:visible",
+       "host = display:block;position:static;width:820px;height:298px;color:rgb(0, 0, 0);background-color:rgba(0, 0, 0, 0);font-weight:400;text-align:start;visibility:visible;overflow-x:visible;overflow-y:visible",
        "contenedor = display:block;position:static;width:820px;height:293px;color:rgb(0, 0, 0);background-color:rgba(0, 0, 0, 0);font-weight:400;text-align:start;visibility:visible;overflow-x:auto;overflow-y:auto",
        "table = display:table;position:static;width:1011px;height:293px;color:rgb(26, 32, 44);background-color:rgb(255, 255, 255);font-weight:400;text-align:start;visibility:visible;overflow-x:visible;overflow-y:visible",
        "thead = display:table-header-group;position:sticky;width:1009px;height:30px;color:rgb(26, 32, 44);background-color:rgb(244, 246, 249);font-weight:400;text-align:start;visibility:visible;overflow-x:visible;overflow-y:visible",
@@ -791,6 +791,8 @@
       "nodo:drop": 1,
       "nodo:dragstart": 1,
       "nodo:dragend": 1,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "nodo:keydown": 13
@@ -841,7 +843,8 @@
          [
           "     <input type=\"checkbox\" tabindex=\"-1\" aria-label=\"Seleccionar fila\" {value=\"on\" checked=true}></input>"
          ]
-        ]
+        ],
+        [317,0,["<style data-et=\"f9\">"," @@ESTILO sha256:2773a7a1f5fb92f8","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -962,6 +965,8 @@
       "nodo:drop": 1,
       "nodo:dragstart": 1,
       "nodo:dragend": 1,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "nodo:keydown": 14,
@@ -1346,12 +1351,13 @@
       "nodo:drop": 1,
       "nodo:dragstart": 3,
       "nodo:dragend": 3,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 8,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "nodo:keydown": 27,
       "nodo:click:remove": 1,
-      "nodo:keydown:remove": 1,
-      "nodo:dblclick": 6
+      "nodo:keydown:remove": 1
      },
      "intervalos": 2
     }

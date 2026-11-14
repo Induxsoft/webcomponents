@@ -181,6 +181,8 @@
       "nodo:mousedown": 2,
       "document:mousemove": 2,
       "document:mouseup": 2,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -213,7 +215,8 @@
           "       </svg>",
           "      </button>"
          ]
-        ]
+        ],
+        [49,0,["<style data-et=\"f9\">"," @@ESTILO sha256:eba5edb41ab54f5f","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -320,6 +323,8 @@
       "nodo:mousedown": 2,
       "document:mousemove": 2,
       "document:mouseup": 2,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 1,
@@ -721,6 +726,8 @@
       "nodo:mousedown": 2,
       "document:mousemove": 2,
       "document:mouseup": 2,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 4,

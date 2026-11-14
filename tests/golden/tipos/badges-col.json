@@ -208,6 +208,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -235,7 +237,8 @@
           "       <div id=\"__table_selector\" class=\"EdiTable-Selector\" tabindex=\"0\" {foco}></div>",
           "      </div>"
          ]
-        ]
+        ],
+        [77,0,["<style data-et=\"f9\">"," @@ESTILO sha256:45ae1fa3c2e63cd8","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -308,6 +311,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 1,
@@ -507,6 +512,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 2,

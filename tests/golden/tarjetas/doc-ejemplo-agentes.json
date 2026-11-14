@@ -364,6 +364,8 @@
       "nodo:mousedown": 8,
       "document:mousemove": 8,
       "document:mouseup": 8,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click": 8,
@@ -397,7 +399,8 @@
           "       \"Usuario Ficticio\"",
           "      </div>"
          ]
-        ]
+        ],
+        [172,0,["<style data-et=\"f9\">"," @@ESTILO sha256:fe5c13ba3e049bdf","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -473,6 +476,8 @@
       "nodo:mousedown": 8,
       "document:mousemove": 8,
       "document:mouseup": 8,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click": 9,

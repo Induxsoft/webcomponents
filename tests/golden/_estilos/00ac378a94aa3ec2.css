@@ -1,0 +1,2 @@
+td.EdiTable-Cell[data-cell="Código"], td.EdiTable-Cell[data-cell="Cantidad"], td.EdiTable-Cell[data-cell="Código"] .EdiTable-Selector, td.EdiTable-Cell[data-cell="Cantidad"] .EdiTable-Selector{ -webkit-user-select: none; user-select: none; }
+td.EdiTable-Cell input, td.EdiTable-Cell textarea, td.EdiTable-Cell [contenteditable]{ -webkit-user-select: text; user-select: text; }

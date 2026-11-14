@@ -364,6 +364,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -586,6 +588,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 1,
@@ -611,7 +615,8 @@
         [42,1,["   <tr class=\"EdiTable-Row-Selected\" data-fila=\"0\">"]],
         [50,1,["      \"Con selector\""]],
         [66,1,["       \"Con selector\""]],
-        [192,1,["   <tr data-fila=\"5\" class=\"\">"]]
+        [192,1,["   <tr data-fila=\"5\" class=\"\">"]],
+        [217,0,["<style data-et=\"f9\">"," @@ESTILO sha256:ba5a1e6dd55649ce","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -711,6 +716,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 2,

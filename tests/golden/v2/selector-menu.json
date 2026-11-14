@@ -356,6 +356,8 @@
       "document:scroll": 1,
       "window:resize": 1,
       "nodo:scroll": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -415,7 +417,8 @@
           "  </label>",
           " </div>"
          ]
-        ]
+        ],
+        [161,0,["<style data-et=\"f9\">"," @@ESTILO sha256:8574593e2765420d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -464,10 +467,11 @@
       "document:scroll": 1,
       "window:resize": 1,
       "nodo:scroll": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 2,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:pointerdown": 1,
-      "nodo:dblclick": 1,
       "nodo:change": 4
      },
      "intervalos": 1
@@ -777,10 +781,11 @@
       "document:scroll": 1,
       "window:resize": 1,
       "nodo:scroll": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 2,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:pointerdown": 1,
-      "nodo:dblclick": 1,
       "nodo:change": 8
      },
      "intervalos": 1
@@ -871,7 +876,8 @@
           " <button type=\"button\" class=\"et-chooser-btn\" title=\"Columnas\" aria-label=\"Columnas\" aria-haspopup=\"menu\" style=\"transform: translate(-380px, 0px);\" {foco}>"
          ]
         ],
-        [157,1,[" <div class=\"et-chooser\" role=\"menu\" tabindex=\"-1\" style=\"left: 361px; top: 30px;\">"]]
+        [157,1,[" <div class=\"et-chooser\" role=\"menu\" tabindex=\"-1\" style=\"left: 361px; top: 30px;\">"]],
+        [198,1,[" @@ESTILO sha256:c4a6cc8014843f54"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",

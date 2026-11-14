@@ -728,6 +728,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "otro:change": 2
@@ -775,7 +777,8 @@
         [126,1,["      \"1018\""]],
         [131,1,["      \"Registro de prueba 18\""]],
         [138,1,["      \"1019\""]],
-        [143,1,["      \"Registro de prueba 19\""]]
+        [143,1,["      \"Registro de prueba 19\""]],
+        [150,0,["<style data-et=\"f9\">"," @@ESTILO sha256:6b0cc2eaaca2c097","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -968,6 +971,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "otro:change": 2,
@@ -1014,7 +1019,8 @@
           "       \"Grupo C\"",
           "      </div>"
          ]
-        ]
+        ],
+        [185,0,["<style data-et=\"f9\">"," @@ESTILO sha256:46e9edc9ef3dda9b","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -1103,6 +1109,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "otro:change": 2,
@@ -1238,6 +1246,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "otro:change": 2,

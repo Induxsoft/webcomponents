@@ -22,7 +22,7 @@
        " @@ESTILO sha256:2709534b750a5578",
        "</style>",
        "\"\\n            \"",
-       "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\"></div>",
+       "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\" style=\"display: none;\"></div>",
        "<div style=\"min-height: 2rem; max-height: 100%; overflow: auto; padding-bottom: 5px\">",
        " <table id=\"t1\">",
        "  <thead>",
@@ -274,7 +274,7 @@
        " </table>",
        "</div>",
        "<style data-et=\"f6\">",
-       " @@ESTILO sha256:16444ac64820f51d",
+       " @@ESTILO sha256:e2896c2c6b067c81",
        "</style>"
       ],
       "shadowEsElGuardado": true,
@@ -489,6 +489,8 @@
       "nodo:drop": 1,
       "nodo:dragstart": 1,
       "nodo:dragend": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -789,10 +791,11 @@
       "nodo:drop": 1,
       "nodo:dragstart": 3,
       "nodo:dragend": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 7,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click": 8,
-      "nodo:dblclick": 6,
       "nodo:keydown": 8
      },
      "intervalos": 1
@@ -1162,10 +1165,11 @@
       "nodo:drop": 1,
       "nodo:dragstart": 7,
       "nodo:dragend": 7,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 21,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click": 26,
-      "nodo:dblclick": 20,
       "nodo:keydown": 26
      },
      "intervalos": 1
@@ -1390,10 +1394,11 @@
       "nodo:drop": 1,
       "nodo:dragstart": 9,
       "nodo:dragend": 9,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 27,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click": 34,
-      "nodo:dblclick": 26,
       "nodo:keydown": 34
      },
      "intervalos": 1
@@ -1463,7 +1468,8 @@
         ],
         [337,1,["    <td class=\"EdiTable-Cell\" data-cell=\"Marca\">"]],
         [369,1,["    <td class=\"EdiTable-Cell\" data-cell=\"Marca\">"]],
-        [391,1,["    <td class=\"et-summary\"></td>"]]
+        [391,1,["    <td class=\"et-summary\"></td>"]],
+        [405,0,["<style data-et=\"f9\">"," @@ESTILO sha256:0185c1217d1db94c","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -1605,10 +1611,11 @@
       "nodo:drop": 1,
       "nodo:dragstart": 11,
       "nodo:dragend": 11,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 33,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click": 42,
-      "nodo:dblclick": 32,
       "nodo:keydown": 42
      },
      "intervalos": 1
@@ -1630,7 +1637,7 @@
          8,
          10,
          [
-          "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\"></div>"
+          "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\" style=\"display: none;\"></div>"
          ]
         ],
         [

@@ -380,6 +380,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "otro:change": 1
@@ -408,7 +410,8 @@
           "       \"Elemento A1a\"",
           "      </div>"
          ]
-        ]
+        ],
+        [185,0,["<style data-et=\"f9\">"," @@ESTILO sha256:46e9edc9ef3dda9b","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -512,6 +515,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "otro:change": 1,
@@ -776,6 +781,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "otro:change": 1,
@@ -1093,6 +1100,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "otro:change": 1,

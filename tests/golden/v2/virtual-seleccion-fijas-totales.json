@@ -943,6 +943,8 @@
       "document:scroll": 2,
       "window:resize": 2,
       "nodo:scroll": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,

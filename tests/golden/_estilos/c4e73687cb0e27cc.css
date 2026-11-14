@@ -1,0 +1,3 @@
+td.EdiTable-Cell[data-cell="N"], td.EdiTable-Cell[data-cell="M"], td.EdiTable-Cell[data-cell="T"], td.EdiTable-Cell[data-cell="N"] .EdiTable-Selector, td.EdiTable-Cell[data-cell="M"] .EdiTable-Selector, td.EdiTable-Cell[data-cell="T"] .EdiTable-Selector{ cursor: cell; }
+td.EdiTable-Cell input, td.EdiTable-Cell textarea, td.EdiTable-Cell select, td.EdiTable-Cell [contenteditable]{ cursor: auto; }
+td.EdiTable-Cell input[type=checkbox], td.EdiTable-Cell input[type=radio], td.EdiTable-Cell button, td.EdiTable-Cell a[href], td.EdiTable-Cell .collapse-btn, td.EdiTable-Cell .et-clickable{ cursor: pointer; }

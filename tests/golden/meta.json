@@ -1,9 +1,9 @@
 {
- "generado": "2026-11-07T01:06:40.576Z",
+ "generado": "2026-11-14T01:34:45.390Z",
  "chrome": "153.0.8010.12",
  "plataforma": "linux x64",
  "node": "v22.23.4",
  "src": "src/js/induxsoft.controls.editable.js",
- "srcSha256": "5a04830359e99162c2c650a3edab57dec9587c5478bd42cd4c4f767194382619",
- "escenarios": 1
+ "srcSha256": "6bfc1b028559be304a4e3cb16b2b8b7a3d404815bf07e2005cdd4d246b5a92e4",
+ "escenarios": 286
 }

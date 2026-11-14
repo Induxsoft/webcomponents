@@ -262,6 +262,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -299,7 +301,8 @@
           "        <path d=\"M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z\"></path>"
          ]
         ],
-        [78,1,["   <tr id=\"3\" parent=\"2\" indent=\"2\" class=\"\" draggable=\"true\">"]]
+        [78,1,["   <tr id=\"3\" parent=\"2\" indent=\"2\" class=\"\" draggable=\"true\">"]],
+        [119,0,["<style data-et=\"f9\">"," @@ESTILO sha256:c537a5a82eea286d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",

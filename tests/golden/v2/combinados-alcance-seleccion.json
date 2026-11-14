@@ -378,6 +378,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -600,6 +602,8 @@
       "nodo:mousedown": 6,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click": 1
@@ -628,7 +632,8 @@
          ]
         ],
         [176,1,["     \"10\""]],
-        [178,1,["    <td class=\"et-summary\" data-summary=\"max\">","     \"89.90\"","    </td>"]]
+        [178,1,["    <td class=\"et-summary\" data-summary=\"max\">","     \"89.90\"","    </td>"]],
+        [189,0,["<style data-et=\"f9\">"," @@ESTILO sha256:8574593e2765420d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -1097,7 +1102,8 @@
         [79,4,["    <td class=\"EdiTable-Cell et-fixed et-fixed-last\" data-cell=\"Código\" style=\"left: 0px;\">"]],
         [109,4,["    <td class=\"EdiTable-Cell et-fixed et-fixed-last\" data-cell=\"Código\" style=\"left: 0px;\">"]],
         [139,4,["    <td class=\"EdiTable-Cell et-fixed et-fixed-last\" data-cell=\"Código\" style=\"left: 0px;\">"]],
-        [171,2,["    <td class=\"et-summary et-fixed et-fixed-last\" style=\"left: 0px;\"></td>"]]
+        [171,2,["    <td class=\"et-summary et-fixed et-fixed-last\" style=\"left: 0px;\"></td>"]],
+        [192,1,[" @@ESTILO sha256:c273eb59fb0c4ca7"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",

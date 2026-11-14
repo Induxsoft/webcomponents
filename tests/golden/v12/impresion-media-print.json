@@ -594,6 +594,8 @@
       "nodo:mousedown": 7,
       "document:mousemove": 7,
       "document:mouseup": 7,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "otro:change": 1

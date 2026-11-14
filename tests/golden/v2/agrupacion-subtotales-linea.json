@@ -22,7 +22,7 @@
        " @@ESTILO sha256:2709534b750a5578",
        "</style>",
        "\"\\n            \"",
-       "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\"></div>",
+       "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\" style=\"display: none;\"></div>",
        "<div style=\"min-height: 2rem; max-height: 100%; overflow: auto; padding-bottom: 5px\" class=\"et-chooser-host\">",
        " <table id=\"t1\">",
        "  <thead>",
@@ -282,7 +282,7 @@
        " @@ESTILO sha256:9be4900c13c8a05c",
        "</style>",
        "<style data-et=\"f6\">",
-       " @@ESTILO sha256:16444ac64820f51d",
+       " @@ESTILO sha256:e2896c2c6b067c81",
        "</style>"
       ],
       "shadowEsElGuardado": true,
@@ -505,6 +505,8 @@
       "window:resize": 1,
       "nodo:scroll": 1,
       "nodo:dragleave": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -857,9 +859,10 @@
       "window:resize": 1,
       "nodo:scroll": 1,
       "nodo:dragleave": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 7,
       "window:beforeprint": 1,
-      "window:afterprint": 1,
-      "nodo:dblclick": 6
+      "window:afterprint": 1
      },
      "intervalos": 1
     }
@@ -1158,9 +1161,10 @@
       "window:resize": 1,
       "nodo:scroll": 1,
       "nodo:dragleave": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 10,
       "window:beforeprint": 1,
-      "window:afterprint": 1,
-      "nodo:dblclick": 9
+      "window:afterprint": 1
      },
      "intervalos": 1
     }
@@ -1356,9 +1360,10 @@
       "window:resize": 1,
       "nodo:scroll": 1,
       "nodo:dragleave": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 13,
       "window:beforeprint": 1,
-      "window:afterprint": 1,
-      "nodo:dblclick": 12
+      "window:afterprint": 1
      },
      "intervalos": 1
     }
@@ -1675,9 +1680,10 @@
       "window:resize": 1,
       "nodo:scroll": 1,
       "nodo:dragleave": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 16,
       "window:beforeprint": 1,
-      "window:afterprint": 1,
-      "nodo:dblclick": 15
+      "window:afterprint": 1
      },
      "intervalos": 1
     }
@@ -2038,9 +2044,10 @@
       "window:resize": 1,
       "nodo:scroll": 1,
       "nodo:dragleave": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 30,
       "window:beforeprint": 1,
-      "window:afterprint": 1,
-      "nodo:dblclick": 29
+      "window:afterprint": 1
      },
      "intervalos": 1
     }

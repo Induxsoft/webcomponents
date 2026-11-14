@@ -419,6 +419,8 @@
       "nodo:mousedown": 8,
       "document:mousemove": 8,
       "document:mouseup": 8,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2
      },
@@ -444,7 +446,8 @@
          [
           "      <input type=\"text\" id=\"__table_input\" class=\"Editable-Input-Text\" {value=\"Producto de prueba 1-a\" foco}></input>"
          ]
-        ]
+        ],
+        [83,0,["<style data-et=\"f9\">"," @@ESTILO sha256:fef03c5520fde23d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -597,6 +600,8 @@
       "nodo:mousedown": 8,
       "document:mousemove": 8,
       "document:mouseup": 8,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "nodo:click:remove": 1,
@@ -651,7 +656,8 @@
           "       \"Producto de prueba 4\"",
           "      </div>"
          ]
-        ]
+        ],
+        [83,0,["<style data-et=\"f9\">"," @@ESTILO sha256:fef03c5520fde23d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -769,6 +775,8 @@
       "nodo:mousedown": 8,
       "document:mousemove": 8,
       "document:mouseup": 8,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "nodo:click:remove": 2,
@@ -965,6 +973,8 @@
       "nodo:mousedown": 8,
       "document:mousemove": 8,
       "document:mouseup": 8,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "nodo:click:remove": 3,

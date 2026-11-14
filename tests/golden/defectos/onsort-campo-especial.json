@@ -174,6 +174,8 @@
       "nodo:mousedown": 2,
       "document:mousemove": 2,
       "document:mouseup": 2,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -190,7 +192,12 @@
       "id": "t1",
       "inicializada": "@=paso-anterior",
       "modoShadowPedido": "@=paso-anterior",
-      "dom": {"$parche":[[9,1,["    <th field=\"No.Identificacion\" class=\"descendent\">"]]]},
+      "dom": {
+       "$parche": [
+        [9,1,["    <th field=\"No.Identificacion\" class=\"descendent\">"]],
+        [51,0,["<style data-et=\"f9\">"," @@ESTILO sha256:d8e2640dd2d31ff8","</style>"]]
+       ]
+      },
       "shadowEsElGuardado": "@=paso-anterior",
       "datos": "@=paso-anterior",
       "columnas": "@=paso-anterior",

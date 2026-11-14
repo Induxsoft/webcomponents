@@ -2743,6 +2743,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -3159,7 +3161,7 @@
          ]
         ],
         [572,2,["    <td class=\"et-summary hidde-col\"></td>","    <td class=\"et-summary hidde-col\"></td>"]],
-        [584,0,["<style data-et=\"f6\">"," @@ESTILO sha256:16444ac64820f51d","</style>"]]
+        [584,0,["<style data-et=\"f6\">"," @@ESTILO sha256:e2896c2c6b067c81","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -3272,6 +3274,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 8,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -3279,7 +3283,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 8,
-      "nodo:dblclick": 7,
       "nodo:keydown": 8,
       "nodo:click:remove": 1,
       "nodo:keydown:remove": 1
@@ -5557,6 +5560,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 12,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -5564,7 +5569,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 13,
-      "nodo:dblclick": 11,
       "nodo:keydown": 13,
       "nodo:click:remove": 2,
       "nodo:keydown:remove": 2
@@ -5717,6 +5721,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 17,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -5724,7 +5730,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 19,
-      "nodo:dblclick": 16,
       "nodo:keydown": 19,
       "nodo:click:remove": 3,
       "nodo:keydown:remove": 3
@@ -7909,6 +7914,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 19,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -7916,7 +7923,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 22,
-      "nodo:dblclick": 18,
       "nodo:keydown": 22,
       "nodo:click:remove": 4,
       "nodo:keydown:remove": 4
@@ -8350,6 +8356,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 19,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -8357,7 +8365,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 23,
-      "nodo:dblclick": 18,
       "nodo:keydown": 23,
       "nodo:click:remove": 5,
       "nodo:keydown:remove": 5
@@ -10647,6 +10654,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 25,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -10654,7 +10663,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 30,
-      "nodo:dblclick": 24,
       "nodo:keydown": 30,
       "nodo:click:remove": 6,
       "nodo:keydown:remove": 6
@@ -10792,6 +10800,8 @@
       "nodo:mousedown": 4,
       "document:mousemove": 4,
       "document:mouseup": 4,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 25,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "window:scroll": 1,
@@ -10799,7 +10809,6 @@
       "document:scroll": 1,
       "nodo:scroll": 2,
       "nodo:click": 31,
-      "nodo:dblclick": 24,
       "nodo:keydown": 31,
       "nodo:click:remove": 7,
       "nodo:keydown:remove": 7

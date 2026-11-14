@@ -52,6 +52,13 @@ export function crearAcciones(page, { errores = [] } = {}) {
       await h.asentar();
     },
 
+    /** Pasa el puntero (sin clic) sobre la celda [fila, col] del tbody de la tabla `id`. */
+    async pasarSobre(id, fila, col) {
+      const p = await h._punto(([i, r, c]) => ETs(i).querySelector('tbody').rows[r].cells[c], [id, fila, col]);
+      await page.mouse.move(p.x, p.y);
+      await h.asentar();
+    },
+
     async dobleClicCelda(id, fila, col) {
       const p = await h._punto(([i, r, c]) => ETs(i).querySelector('tbody').rows[r].cells[c], [id, fila, col]);
       await page.mouse.dblclick(p.x, p.y);

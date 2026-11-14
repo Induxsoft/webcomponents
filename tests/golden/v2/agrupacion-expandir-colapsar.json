@@ -22,7 +22,7 @@
        " @@ESTILO sha256:2709534b750a5578",
        "</style>",
        "\"\\n            \"",
-       "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\"></div>",
+       "<div class=\"et-group-panel\" data-placeholder=\"Arrastre aquí el encabezado de una columna para agrupar\" style=\"display: none;\"></div>",
        "<div style=\"min-height: 2rem; max-height: 100%; overflow: auto; padding-bottom: 5px\">",
        " <table id=\"t1\">",
        "  <thead>",
@@ -274,7 +274,7 @@
        " </table>",
        "</div>",
        "<style data-et=\"f6\">",
-       " @@ESTILO sha256:16444ac64820f51d",
+       " @@ESTILO sha256:e2896c2c6b067c81",
        "</style>"
       ],
       "shadowEsElGuardado": true,
@@ -489,6 +489,8 @@
       "nodo:drop": 1,
       "nodo:dragstart": 1,
       "nodo:dragend": 1,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -911,10 +913,11 @@
       "nodo:drop": 1,
       "nodo:dragstart": 7,
       "nodo:dragend": 7,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 22,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click": 27,
-      "nodo:dblclick": 21,
       "nodo:keydown": 27
      },
      "intervalos": 1
@@ -956,7 +959,8 @@
           "   <tr class=\"et-group-row hidde-row et-group-hidden\" data-level=\"1\" data-key=\"Y\" aria-level=\"2\" aria-expanded=\"true\">"
          ]
         ],
-        [268,1,["   <tr class=\"hidde-row et-group-hidden\">"]]
+        [268,1,["   <tr class=\"hidde-row et-group-hidden\">"]],
+        [426,0,["<style data-et=\"f9\">"," @@ESTILO sha256:0185c1217d1db94c","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -1060,10 +1064,11 @@
       "nodo:drop": 1,
       "nodo:dragstart": 7,
       "nodo:dragend": 7,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 22,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click": 28,
-      "nodo:dblclick": 21,
       "nodo:keydown": 28,
       "nodo:click:remove": 1,
       "nodo:keydown:remove": 1

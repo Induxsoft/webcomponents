@@ -475,6 +475,8 @@
       "nodo:mousedown": 8,
       "document:mousemove": 8,
       "document:mouseup": 8,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2
      },
@@ -502,7 +504,8 @@
           "       \"Producto de prueba 2\"",
           "      </div>"
          ]
-        ]
+        ],
+        [105,0,["<style data-et=\"f9\">"," @@ESTILO sha256:fef03c5520fde23d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -619,6 +622,8 @@
       "nodo:mousedown": 8,
       "document:mousemove": 8,
       "document:mouseup": 8,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "nodo:click:remove": 1,
@@ -664,7 +669,8 @@
           "       \"Producto de prueba 2\"",
           "      </div>"
          ]
-        ]
+        ],
+        [105,0,["<style data-et=\"f9\">"," @@ESTILO sha256:fef03c5520fde23d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -792,6 +798,8 @@
       "nodo:mousedown": 8,
       "document:mousemove": 8,
       "document:mouseup": 8,
+      "nodo:pointerover": 4,
+      "nodo:dblclick": 2,
       "window:beforeprint": 2,
       "window:afterprint": 2,
       "nodo:click:remove": 2,

@@ -347,6 +347,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -375,7 +377,8 @@
           "       \"Cable eléctrico\"",
           "      </div>"
          ]
-        ]
+        ],
+        [180,0,["<style data-et=\"f9\">"," @@ESTILO sha256:8574593e2765420d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -480,6 +483,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 2,
@@ -509,7 +514,7 @@
           "    <td class=\"EdiTable-Cell et-cell-error\" data-cell=\"Cantidad\" aria-invalid=\"true\" title=\"No puede ser negativa\">"
          ]
         ],
-        [182,0,["<style data-et=\"f8\">"," @@ESTILO sha256:90f161cbae5be7b2","</style>"]]
+        [185,0,["<style data-et=\"f8\">"," @@ESTILO sha256:90f161cbae5be7b2","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
@@ -710,6 +715,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 5,
@@ -855,6 +862,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 6,
@@ -1007,6 +1016,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 8,
@@ -1230,6 +1241,8 @@
       "nodo:mousedown": 5,
       "document:mousemove": 5,
       "document:mouseup": 5,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1,
       "nodo:click:remove": 10,

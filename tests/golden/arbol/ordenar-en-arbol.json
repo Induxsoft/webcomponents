@@ -327,6 +327,8 @@
       "nodo:mousedown": 3,
       "document:mousemove": 3,
       "document:mouseup": 3,
+      "nodo:pointerover": 2,
+      "nodo:dblclick": 1,
       "window:beforeprint": 1,
       "window:afterprint": 1
      },
@@ -355,7 +357,8 @@
          ]
         ],
         [54,1,["   <tr id=\"2\" parent=\"1\" indent=\"1\" class=\"\" draggable=\"true\">"]],
-        [97,1,["   <tr id=\"3\" parent=\"1\" indent=\"1\" class=\"\" draggable=\"true\">"]]
+        [97,1,["   <tr id=\"3\" parent=\"1\" indent=\"1\" class=\"\" draggable=\"true\">"]],
+        [181,0,["<style data-et=\"f9\">"," @@ESTILO sha256:c537a5a82eea286d","</style>"]]
        ]
       },
       "shadowEsElGuardado": "@=paso-anterior",
