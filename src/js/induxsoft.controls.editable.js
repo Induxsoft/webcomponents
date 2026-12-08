@@ -909,7 +909,7 @@ class EditTable extends HTMLElement
     _dataArrayBackup = null;
     _sorTable=true;
     // F1: versión y funciones disponibles (R6). La lista se llena en las fases siguientes.
-    static version = "2.0.0-beta.4";   // integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10)
+    static version = "2.0.0-beta.5";   // integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar)
     static features = [];
 
     constructor()
@@ -2130,7 +2130,8 @@ class EditTable extends HTMLElement
                 LayoutChanged:"layoutchanged",                      // F3 (§9)
                 LayoutRejected:"layoutrejected",                    // F3 (§9)
                 SelectionChanged:"selectionchanged",   // F4 (§4.1)
-                BeforeCopy:"beforecopy"                // F4 (§4.2)
+                BeforeCopy:"beforecopy",               // F4 (§4.2)
+                BeforePaste:"beforepaste"              // F11: pasteText (cancelable)
             },
             SelectorId:"__table_selector",
             InputId:"__table_input",
@@ -6063,6 +6064,9 @@ class EditTable extends HTMLElement
                 break;
             case this.EdiTable.Const.Events.SelectionChanged:   // F4 (R4)
                 this._getCurren().Events[this.EdiTable.Const.Events.SelectionChanged] = listener
+                break;
+            case this.EdiTable.Const.Events.BeforePaste:   // F11
+                this._getCurren().Events[this.EdiTable.Const.Events.BeforePaste] = listener
                 break;
             case this.EdiTable.Const.Events.BeforeCopy:   // F4 (R4)
                 this._getCurren().Events[this.EdiTable.Const.Events.BeforeCopy] = listener
@@ -12097,6 +12101,252 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         this._f8bAplicar();
     }
     // ===== TP: fin
+
+    // ===== F11: pegar texto TSV (pasteText y BeforePaste) =====
+    // pasteText(tsv, {at, addRows, headers, fill}) pega texto separado por tabuladores (lo que copian Excel y
+    // copySelection) a partir de la celda activa, o de at = {row, col} (col: índice de Columns o field).
+    // - Columnas: las visibles, en el orden en que se ven, desde la columna de origen. Si la primera línea son títulos
+    //   (o fields) de columnas de esta tabla, se usan para ubicar cada columna y no se pegan (headers:false lo evita).
+    // - Solo se escribe lo que el usuario podría editar: nada con ReadOnly; se saltan readonly, NoEditable, Custom,
+    //   Badges, plantillas e inputkey (la llave sale de la búsqueda, no de un texto).
+    // - Tipos: Number con el locale de la columna (separadores, prefix/sufix, $ y %), mask, Date y DateTime (formato del
+    //   locale o ISO), Check (Sí/No, true, 1…), Select (texto o llave de options; con keyfield, las dos). Lo que no se
+    //   puede convertir se salta.
+    // - Cada celda va por el mismo camino que confirmar una edición: BeforeUpdateCell (con e.error de F8a) y
+    //   ConfirmEdition, cancelables, con e.paste = true; luego SetTdValue y UpdateDataMember (FieldUpdated, IsDirty,
+    //   value-type, totales, grupos y reglas).
+    // - Faltan filas: se agregan con InsertRow al final solo con AutoAddRow (y addRows !== false).
+    // - Un solo valor con varias filas seleccionadas (sin at) llena esa columna en las seleccionadas (fill:false lo evita).
+    // - BeforePaste {text, row, col, field, cancel} se dispara antes: puede cambiar text o cancelar.
+    // Devuelve {rows, cells, skipped, added}, o null si se canceló o no hay texto. Sin llamarlo, nada cambia.
+    static { this.features.push('paste'); }
+
+    static _f11Tsv(text)
+    {
+        const s = String(text ?? '').replace(/\r\n?/g, '\n');
+        const filas = [];
+        let fila = [], celda = '', comillas = false, inicio = true;
+        for (let i = 0; i < s.length; i++)
+        {
+            const c = s[i];
+            if (comillas)
+            {
+                if (c === '"') { if (s[i + 1] === '"') { celda += '"'; i++; } else comillas = false; }
+                else celda += c;
+                continue;
+            }
+            if (c === '"' && inicio) { comillas = true; inicio = false; continue; }
+            if (c === '\t') { fila.push(celda); celda = ''; inicio = true; continue; }
+            if (c === '\n') { fila.push(celda); filas.push(fila); fila = []; celda = ''; inicio = true; continue; }
+            celda += c; inicio = false;
+        }
+        if (celda !== '' || fila.length) { fila.push(celda); filas.push(fila); }
+        return filas;
+    }
+    _f11Editable(col)
+    {
+        if (!col || col.field == undefined || col.template || this._isBadgesCol(col)) return false;
+        if ((col.readonly ?? false) && !this._f1EsFalso(col.readonly)) return false;
+        const t = String(col.type ?? this.ColumnsDefaultType ?? '').toLowerCase();
+        if (t === 'noeditable' || t === 'custom' || t === 'badges') return false;
+        if (col.inputkey) return false;
+        return true;
+    }
+    // Texto pegado → valor como lo dejaría el editor (null: no se puede convertir). Select → {key, text}.
+    _f11Valor(col, texto)
+    {
+        const t = String(col.type ?? this.ColumnsDefaultType ?? 'Text').toLowerCase();
+        const s = String(texto ?? '');
+        const loc = (typeof this._f2LocaleR7 === 'function' ? this._f2LocaleR7(col) : 'es-MX');
+        const M = EditTable.Mask;
+        const mask = (typeof this._f2Mask === 'function' ? this._f2Mask(col) : null);
+        if (mask && M && (t === 'text' || t === 'number' || t === 'memo'))
+        {
+            const r = this._f2Convertir({ _f2: { coldef: col, loc, mask }, value: s.trim() });
+            return (r.ok || r.valor === '' ? r.valor : null);
+        }
+        switch (t)
+        {
+            case 'number':
+            {
+                let x = s.trim();
+                if (x === '') return '';
+                if (col.prefix && x.startsWith(col.prefix)) x = x.slice(col.prefix.length);
+                if (col.sufix && x.endsWith(col.sufix)) x = x.slice(0, -col.sufix.length);
+                x = x.replace(/^[\s$€£¥]+/, '').replace(/[\s%]+$/, '').trim();
+                if (/^\(.*\)$/.test(x)) x = '-' + x.slice(1, -1).trim();   // (1,234.00) de contabilidad
+                if (/^-\s*[$€£¥]/.test(x)) x = '-' + x.replace(/^-\s*[$€£¥]\s*/, '');
+                if (x.startsWith('=') && typeof this._f2Calc === 'function' && this._f2Calc(col) && M?.calc)
+                {
+                    const r = M.calc(x, { locale: loc });
+                    return (r.ok ? r.canonical : null);
+                }
+                let c = null;
+                if (M?.canonicalFromText) c = (M.canonicalFromText(x, { locale: loc }) ?? M.canonicalFromText(x, { native: true }));
+                else if (x !== '' && isFinite(Number(x))) c = String(Number(x));
+                return (c == null || c === '' ? null : c);
+            }
+            case 'date':
+            {
+                if (typeof this._f2LeerFecha === 'function') return this._f2LeerFecha(s, loc);
+                const x = s.trim();
+                return (x === '' ? '' : (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null));
+            }
+            case 'datetime':
+            {
+                const x = s.trim();
+                if (x === '') return '';
+                let m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)/.exec(x);
+                if (m) return m[1] + 'T' + m[2];
+                m = /^(.*?\d)[\sT,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?$/i.exec(x);
+                const fecha = (typeof this._f2LeerFecha === 'function' ? this._f2LeerFecha(m ? m[1] : x, loc) : null);
+                if (!fecha) return null;
+                if (!m) return fecha + 'T00:00';
+                let h = Number(m[2]);
+                if (m[5]) { const pm = m[5].toLowerCase() === 'p'; if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
+                if (h > 23 || Number(m[3]) > 59) return null;
+                return fecha + 'T' + String(h).padStart(2, '0') + ':' + m[3] + (m[4] ? ':' + m[4] : '');
+            }
+            case 'check':
+            {
+                const cv = (col.Converts && typeof col.Converts.FromString === 'function' ? col.Converts : this.EdiTable.Converts.Boolean);
+                const x = s.trim().toLowerCase();
+                return cv.ToString(['x', '✓', '✔', 'verdadero', 'sí'].includes(x) || cv.FromString(x));
+            }
+            case 'select':
+            {
+                const op = col.options;
+                if (!op || typeof op !== 'object') return s;
+                const n = (v) => String(v ?? '').trim().toLowerCase();
+                const k = n(s), llaves = Object.keys(op);
+                const key = (llaves.find(x => n(op[x]) === k) ?? llaves.find(x => n(x) === k));
+                if (key === undefined) return (k === '' ? { key: '', text: '' } : null);
+                return { key, text: String(op[key]) };
+            }
+        }
+        const max = Number(col.maxlength ?? 0);
+        return (max > 0 && (t === 'text' || t === 'memo') ? s.slice(0, max) : s);
+    }
+    // Escribe una celda por el camino de ConfirmEdit. true si se escribió.
+    _f11Pegar(row, ci, texto)
+    {
+        const col = this.Columns[ci];
+        if (!this._f11Editable(col)) return false;
+        const v = this._f11Valor(col, texto);
+        if (v === null || v === undefined) return false;
+        const esSelect = (typeof v === 'object');
+        const E = this.EdiTable.Const.Events;
+        const tr = this.GetTrByIndex(row);
+        const td = (tr ? tr.querySelectorAll(this.EdiTable.Const.HTML.TD + ':not(.et-sel-col)')[ci] : undefined);
+        const args = { input: undefined, text: (esSelect ? (col.keyfield != undefined ? v.text : v.key) : v), td, sender: this._getCurren(),
+            coldef: col, cancel: false, paste: true, row, field: col.field };
+        if (td && this.Events[E.BeforeUpdateCell] != undefined) this.Events[E.BeforeUpdateCell](args);
+        if (td) this._f8TrasBeforeUpdate?.(args, td, col);   // F8a: e.error marca la celda
+        if (args.cancel) return false;
+        if (this._getCurren().Events[E.ConfirmEdition] != undefined) this._getCurren().Events[E.ConfirmEdition](args);
+        if (args.cancel) return false;
+        const final = args.text;
+        if (esSelect && col.keyfield != undefined) { this._f6Confirmando = true; this.UpdateDataMember(row, col.keyfield, v.key); }
+        if (td)
+        {
+            const sel = this.EdiTable.GetSelector();
+            if (sel && td.contains(sel)) sel.textContent = String(final ?? '');   // la celda activa conserva el selector
+            else this.SetTdValue(td, final, true);
+        }
+        if (String(col.valueType ?? col['value-type'] ?? '').trim().toLowerCase() == 'number') this._f2Confirmando = { row, field: col.field };
+        this._f6Confirmando = true;   // F6: como una edición del usuario
+        this.UpdateDataMember(row, col.field, final);
+        return true;
+    }
+    pasteText(tsv, opts)
+    {
+        opts = opts ?? {};
+        if (!this._table) return null;
+        const Cs = (this.Columns ?? []);
+        const visibles = [];
+        Cs.forEach((c, i) => {
+            if (!c || this._isBadgesCol(c)) return;
+            if (c.field != undefined && this._f1ColumnaOculta(c.field)) return;
+            visibles.push(i);
+        });
+        let row = -1, col = -1;
+        const at = opts.at;
+        if (at && typeof at === 'object')
+        {
+            row = Number(at.row ?? -1);
+            const c = (at.col ?? at.field);
+            col = ((typeof c === 'string' && !/^\d+$/.test(c)) ? Cs.findIndex(x => x && x.field === c) : Number(c ?? -1));
+        }
+        else
+        {
+            const td = this.CurrentTd();
+            if (td) { row = this.RowIndexOfTd(td); col = this.ColIndexOfTd(td); }
+        }
+        const orden = (typeof this.getFilteredIndices === 'function' ? this.getFilteredIndices() : this.DataArray.map((_, i) => i));
+        if (!(row >= 0)) row = (orden.length ? orden[0] : 0);
+        if (!(col >= 0)) col = (visibles.length ? visibles[0] : 0);
+
+        const args = { sender: this._getCurren(), text: String(tsv ?? ''), row, col, field: Cs[col]?.field, cancel: false };
+        const fn = (this._getCurren().Events?.[this.EdiTable.Const.Events.BeforePaste] ?? this.Events?.[this.EdiTable.Const.Events.BeforePaste]);
+        if (typeof fn === 'function') fn(args);
+        if (args.cancel) return null;
+        let filas = EditTable._f11Tsv(args.text);
+        if (!filas.length) return null;
+        const res = { rows: 0, cells: 0, skipped: 0, added: 0 };
+        if (this.ReadOnly) { res.skipped = filas.reduce((n, f) => n + f.length, 0); return res; }
+
+        // Encabezados: la primera línea con títulos o fields de esta tabla ubica las columnas.
+        const n = (v) => String(v ?? '').trim().toLowerCase();
+        let mapa = null;
+        if (opts.headers === true || (opts.headers !== false && filas.length > 1))
+        {
+            const idx = filas[0].map(t => { const k = n(t); return (k ? Cs.findIndex(c => c && !this._isBadgesCol(c) && (n(c.title ?? c.field) === k || (c.field != undefined && n(c.field) === k))) : -1); });
+            if (filas[0].some(t => n(t) !== '') && filas[0].every((t, k) => n(t) === '' || idx[k] >= 0)) { mapa = idx; filas = filas.slice(1); }
+        }
+        let inicio = visibles.indexOf(col);
+        if (inicio < 0) { inicio = visibles.findIndex(i => i > col); if (inicio < 0) inicio = visibles.length; }
+
+        // Filas destino: las visibles desde la de origen; o, con un solo valor, las seleccionadas.
+        let destinos;
+        const sel = (typeof this.getSelectedRows === 'function' ? this.getSelectedRows() : []);
+        if (!at && opts.fill !== false && filas.length === 1 && filas[0].length === 1 && sel.length > 1)
+        {
+            const vis = new Set(orden);
+            destinos = sel.filter(i => vis.has(i));
+            filas = destinos.map(() => filas[0]);
+        }
+        else
+        {
+            let k0 = orden.findIndex(i => i >= row);
+            if (k0 < 0) k0 = orden.length;
+            destinos = orden.slice(k0, k0 + filas.length);
+            const agregar = (this.AutoAddRow && opts.addRows !== false);
+            while (destinos.length < filas.length && agregar)
+            {
+                const antes = this.TRCount();
+                this.InsertRow(undefined, true);
+                if (this.TRCount() <= antes) break;
+                destinos.push(antes);
+                res.added++;
+            }
+        }
+        const tocadas = new Set();
+        filas.forEach((valores, k) => {
+            const r = destinos[k];
+            if (r === undefined) { res.skipped += valores.length; return; }
+            valores.forEach((texto, j) => {
+                const ci = (mapa ? mapa[j] : visibles[inicio + j]);
+                if (ci == undefined || ci < 0) { if (!mapa || n(texto) !== '') res.skipped++; return; }
+                let ok = false;
+                try { ok = this._f11Pegar(r, ci, texto); }
+                catch (e) { console.error('EditTable.pasteText', e); ok = false; }
+                if (ok) { res.cells++; tocadas.add(r); } else res.skipped++;
+            });
+        });
+        res.rows = tocadas.size;
+        return res;
+    }
+    // ===== F11: fin
 }
 
 customElements.define('edit-table', EditTable);

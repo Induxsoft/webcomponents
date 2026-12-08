@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba · InduxsoftOffice 40-tables</title>
+<link rel="stylesheet" href="../../../src/office/induxsoft.office.css">
+<script src="../../../src/js/induxsoft.controls.editable.js"></script>
+<script src="../../../src/js/induxsoft.controls.excel.js"></script>
+<script src="../../../src/office/induxsoft.office.js"></script>
+<style>
+  body { margin: 0; }
+  /* Sin la parte shell en esta copia: un área de trabajo y una barra de estado mínimas hechas a mano. */
+  .pt-main { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 8px; min-width: 0; min-height: 0; overflow: auto; }
+  .pt-barra { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pt-barra button { font: 12px var(--ox-font); padding: 2px 6px; border: 1px solid var(--ox-stroke-2); border-radius: 4px; background: var(--ox-surface); color: var(--ox-text); }
+  .pt-barra button:disabled { color: var(--ox-disabled); }
+  .pt-tarjeta { background: var(--ox-surface); border-radius: var(--ox-radius-lg); box-shadow: var(--ox-shadow-card); padding: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  .pt-tarjeta h3 { margin: 0; padding: 6px 10px; font: 600 12px var(--ox-font); color: var(--ox-text-2); }
+  .pt-tarjeta edit-table { display: block; }
+  .pt-status { display: flex; align-items: center; justify-content: space-between; height: var(--ox-status-h); padding: 0 8px; background: var(--ox-bg); color: var(--ox-text-2); font-size: 12px; border-top: 1px solid var(--ox-stroke); }
+  .pt-fuera { padding: 4px 0; }
+  #salida { font: 11px ui-monospace, monospace; white-space: pre-wrap; color: var(--ox-text-2); max-height: 60px; overflow: auto; margin: 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<template id="tpl">
+<div class="pt-main">
+  <div class="pt-barra" id="barra"></div>
+  <div class="pt-fuera"><input id="fuera" class="ox-input" style="width:240px" placeholder="Campo fuera de la tabla"></div>
+  <div class="pt-tarjeta">
+    <h3>Facturas (editable)</h3>
+    <edit-table id="facturas" multi-select="checkbox" export-name="facturas-prueba" style="width:100%;max-height:300px">
+      <edit-thead><edit-tr>
+        <edit-th type="Text" field="folio" width="80px" readonly="true">Folio</edit-th>
+        <edit-th type="Text" field="cliente" minwidth="180px">Cliente</edit-th>
+        <edit-th type="Date" field="fecha" width="110px">Fecha</edit-th>
+        <edit-th type="Select" field="estado" keyfield="estado_id" width="110px" options='{"P":"Pagada","V":"Vencida","A":"Abierta"}'>Estado</edit-th>
+        <edit-th type="Check" field="enviada" width="80px">Enviada</edit-th>
+        <edit-th type="Number" field="cantidad" width="80px" textalign="end">Cantidad</edit-th>
+        <edit-th type="Number" field="importe" width="120px" textalign="end" format="true" decs="2" prefix="$" thousandssep="true" summary="sum">Importe</edit-th>
+      </edit-tr></edit-thead>
+    </edit-table>
+  </div>
+  <div class="pt-tarjeta">
+    <h3>Productos (solo lectura, column-chooser)</h3>
+    <edit-table id="productos" readonly="true" column-chooser="true" style="width:100%;max-height:200px">
+      <edit-thead><edit-tr>
+        <edit-th type="NoEditable" field="clave" width="90px">Clave</edit-th>
+        <edit-th type="NoEditable" field="descripcion" minwidth="200px">Descripción</edit-th>
+        <edit-th type="NoEditable" field="linea" width="110px">Línea</edit-th>
+        <edit-th type="Number" field="existencia" width="100px" textalign="end">Existencia</edit-th>
+        <edit-th type="Number" field="precio" width="110px" textalign="end" format="true" decs="2" prefix="$" thousandssep="true">Precio</edit-th>
+      </edit-tr></edit-thead>
+    </edit-table>
+  </div>
+  <pre id="salida"></pre>
+</div>
+</template>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  // Módulo de prueba: expone el objeto api interno para dibujar la barra de estado a mano.
+  InduxsoftOffice._module('zz-prueba', 99, function (app, def, api) { window.__oxApi = api; });
+  const nombres = ['Abarrotes La Ceiba', 'Papelería Centro', 'Ferretería El Clavo', 'Servicios Contables Demo', 'Transportes del Sur', 'Farmacia Santa Fe', 'Panadería Lupita', 'Taller Mecánico Ruiz'];
+  const estados = ['P', 'V', 'A'];
+  function facturas(n) {
+    const out = [];
+    for (let i = 0; i < n; i++) out.push({ folio: 'F-' + String(1001 + i), cliente: nombres[i % nombres.length], fecha: '2026-11-' + String(1 + (i * 3) % 28).padStart(2, '0'),
+      estado_id: estados[i % 3], estado: ({ P: 'Pagada', V: 'Vencida', A: 'Abierta' })[estados[i % 3]], enviada: i % 2 ? 'Sí' : 'No', cantidad: (i % 5) + 1, importe: Math.round((1000 + i * 137.35) * 100) / 100 });
+    return out;
+  }
+  function productos(n) {
+    const lineas = ['Abarrotes', 'Limpieza', 'Papelería'];
+    const out = [];
+    for (let i = 0; i < n; i++) out.push({ clave: 'P' + String(100 + i), descripcion: 'Producto de prueba ' + (i + 1), linea: lineas[i % 3], existencia: (i * 7) % 40, precio: Math.round((15 + i * 3.5) * 100) / 100 });
+    return out;
+  }
+  const app = InduxsoftOffice.createApp(document.getElementById('app'), {
+    id: 'prueba.tablas', title: 'Prueba de tablas', theme: q.get('theme') || 'claro', density: q.get('density') || 'normal'
+  });
+  window.app = app;
+  const api = window.__oxApi;
+  const cont = document.getElementById('tpl').content.cloneNode(true);
+  api.regions.main.append(cont);
+  // Barra de estado mínima con el elemento table-summary.
+  const st = api.h('div', { class: 'pt-status', id: 'status' }, api.h('span', { id: 'st-izq' }, 'Listo'), api.h('span', { id: 'st-suma' }));
+  api.regions.status.append(st);
+  window.__sumaHandle = api.statusTypes['table-summary'](document.getElementById('st-suma'), { id: 'suma', type: 'table-summary' }, app, api);
+  const f = document.getElementById('facturas'), p = document.getElementById('productos');
+  app.tables.register(f, { name: 'Facturas', exportName: 'facturas-prueba', summary: ['importe'] });
+  const cargar = () => {
+    f.DataArray = facturas(12); f._printRows();
+    p.DataArray = productos(10); p._printRows();
+    document.documentElement.dataset.listo = '1';
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(cargar, 0)); else setTimeout(cargar, 0);
+  const salida = document.getElementById('salida');
+  const log = (s) => { salida.textContent = s + '\n' + salida.textContent.slice(0, 400); };
+  window.__log = [];
+  app.on('tablechange', (e) => { window.__log.push('tablechange:' + (e.table ? e.table.id : 'null')); log('tablechange ' + (e.table ? e.table.id : 'null')); });
+  app.on('commanddone', (e) => log('comando ' + e.id));
+  // Botones de cada comando table.*
+  const barra = document.getElementById('barra');
+  const ids = app.commands.list().filter((x) => x.startsWith('table.'));
+  const botones = {};
+  ids.forEach((id) => {
+    const b = api.h('button', { type: 'button', 'data-cmd': id, onmousedown: (e) => e.preventDefault(), onclick: () => app.commands.run(id, undefined, { source: 'ribbon', control: b }) }, id.replace('table.', ''));
+    botones[id] = b; barra.append(b);
+  });
+  api.onRefresh(() => { ids.forEach((id) => { botones[id].disabled = !app.commands.state(id).enabled; }); });
+})();
+</script>
+</body>
+</html>

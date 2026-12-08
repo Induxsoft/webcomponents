@@ -1,0 +1,22 @@
+/* InduxsoftOffice · 40-tables: lo de las tablas que queda fuera del shadow de edit-table
+   (barra de estado 'table-summary' y la tabla dentro del área de trabajo). Los colores de la tabla vienen de
+   InduxsoftTheme (office-claro / office-oscuro), que la parte ajusta en JS. */
+
+/* ---------- Elemento 'table-summary' de la barra de estado ---------- */
+.ox-tsum {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; color: var(--ox-text-2); font-variant-numeric: tabular-nums;
+  border-radius: var(--ox-radius); padding: 0 6px; outline: none; cursor: default;
+}
+.ox-tsum:hover { background: var(--ox-hover); }
+.ox-tsum:focus-visible { outline: 2px solid var(--ox-focus); outline-offset: -2px; }
+.ox-tsum.is-empty { padding: 0; }
+.ox-tsum.is-empty:hover { background: transparent; }
+.ox-tsum-part { white-space: nowrap; }
+.ox-tsum-val { color: var(--ox-text); }
+.ox-tsum-sep { color: var(--ox-text-3); }
+
+/* ---------- edit-table dentro de la app ---------- */
+.ox-app edit-table { font-variant-numeric: tabular-nums; }
+.ox-app edit-table:focus-within { outline: none; }
+html[data-ox-density="tactil"] .ox-tsum { gap: 10px; }

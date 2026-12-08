@@ -228,6 +228,8 @@
         {
             var path = e.composedPath ? e.composedPath() : [e.target];
             if (path.indexOf(el) >= 0 || except.some(function (x) { return x && path.indexOf(x) >= 0; })) return;
+            // Los submenús y demás flotantes abiertos cuentan como «dentro».
+            if (openPopups.some(function (p) { return p.el && path.indexOf(p.el) >= 0; })) return;
             close('outside');
         };
         var onKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close('escape'); } };

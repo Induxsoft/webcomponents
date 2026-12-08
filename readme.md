@@ -11,6 +11,7 @@ Descripción de las funciones y propiedades de los Web Components:
 - **[DateRange](#DateRange)** (Controles de rango de fechas)
 - **[SafeInput](#SafeInput)** (Entrada con validación personalizada)
 - **[MediaList](#MediaList)** (Lista de archivos multimedia)
+- **[InduxsoftOffice](docs/office/contrato-0.1.md)** (Interfaz de escritorio estilo Microsoft 365: cinta, Archivo, paneles, diálogos; [guía para AppDesk](docs/office/guia-appdesk.md), [galería](examples/office/index.html))
 ___
 
 <a name="EditSelect"></a>
@@ -255,6 +256,12 @@ ___
  - **CurrentColIndex()**: Retorna de índice de la celda *td* actualmente seleccionada en relación a su fila, -1 si la celda es *null*, o no pertenece a una fila *tr*.
  - **CellFocus(td)**: Establece el foco a la celda *td* especificada.
    - td: (HTMLTableCellElement) Referencia a un elemento *td* de la tabla.
+ - **pasteText(tsv, opts)** (2.0.0-beta.5, `EditTable.features` incluye `'paste'`): pega texto separado por tabuladores (el formato de Excel) a partir de la celda activa. Cada celda pasa por el mismo camino que una edición del usuario (*BeforeUpdateCell*, *ConfirmEdition* con `e.paste = true`, *FieldUpdated*); se saltan las columnas que el usuario no podría editar y se convierte según el tipo (Number, Date, Check, Select). Devuelve `{rows, cells, skipped, added}`.
+   - opts.at: (obj - opcional) `{row, col}` donde empezar; por omisión, la celda activa.
+   - opts.addRows: (bool - opcional) agrega filas si el texto trae más que las que quedan (solo con AutoAddRow).
+   - opts.headers: (bool - opcional) la primera línea son títulos de columna; por omisión se detecta.
+   - opts.fill: (bool - opcional) un solo valor con varias filas seleccionadas llena esa columna en todas.
+   - Evento **BeforePaste** (cancelable): `e.detail.text` se puede cambiar antes de pegar.
 
 #### Atributos del componente:
  - **data**: (opcional) datos de la tabla (ej: [{"title1":"value1"},...]).
