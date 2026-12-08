@@ -1,0 +1,217 @@
+/* Generado por tools/office-build.mjs desde src/office/js y src/office/css: no editar aquí. */
+/* ===== src/office/css/00-core.css ===== */
+/*!
+ * InduxsoftOffice: estilo Microsoft 365 (Fluent 2) para las apps de Induxsoft. Prefijo ox-.
+ * Contrato: docs/office/contrato-0.1.md. Esta parte: variables, temas, densidad, distribución, íconos, menús,
+ * botones y campos estándar. La cinta, el shell y las tablas tienen su propia hoja en src/office/css/.
+ */
+
+/* ---------- Variables (tema claro por omisión) ---------- */
+:root {
+  --ox-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --ox-font-size: 13px;
+  --ox-bg: #f3f3f3;            /* marco de la aplicación */
+  --ox-surface: #ffffff;       /* tarjetas: cinta, paneles, documento */
+  --ox-surface-2: #fafafa;
+  --ox-surface-3: #f5f5f5;
+  --ox-stroke: #e0e0e0;
+  --ox-stroke-2: #d1d1d1;
+  --ox-stroke-strong: #8a8a8a; /* borde inferior de campos */
+  --ox-text: #242424;
+  --ox-text-2: #616161;
+  --ox-text-3: #8a8a8a;
+  --ox-disabled: #bdbdbd;
+  --ox-hover: #f0f0f0;
+  --ox-pressed: #e0e0e0;
+  --ox-icon: #424242;
+  --ox-accent: #0f6cbd;
+  --ox-accent-hover: #115ea3;
+  --ox-accent-pressed: #0c3b5e;
+  --ox-accent-soft: #ebf3fc;
+  --ox-accent-soft-2: #cfe4fa;
+  --ox-on-accent: #ffffff;
+  --ox-danger: #c50f1f;
+  --ox-danger-soft: #fdf3f4;
+  --ox-warn: #bc4b09;
+  --ox-warn-soft: #fff9f5;
+  --ox-ok: #107c10;
+  --ox-ok-soft: #f1faf1;
+  --ox-info: #0f6cbd;
+  --ox-ctx-azul: #0f6cbd;
+  --ox-ctx-verde: #107c41;
+  --ox-ctx-naranja: #bc4b09;
+  --ox-ctx-morado: #7d3c98;
+  --ox-ctx-rojo: #c50f1f;
+  --ox-ctx-gris: #616161;
+  --ox-radius: 4px;
+  --ox-radius-lg: 8px;
+  --ox-shadow-card: 0 0 2px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.14);
+  --ox-shadow-pop: 0 0 2px rgba(0,0,0,.12), 0 8px 16px rgba(0,0,0,.14);
+  --ox-shadow-dlg: 0 0 8px rgba(0,0,0,.12), 0 32px 64px rgba(0,0,0,.24);
+  --ox-overlay: rgba(0,0,0,.4);
+  --ox-focus: #000000;
+  /* Densidad (normal) */
+  --ox-control-h: 24px;        /* botones chicos de la cinta */
+  --ox-field-h: 32px;          /* campos y botones de diálogo */
+  --ox-menu-item-h: 32px;
+  --ox-tab-h: 36px;
+  --ox-titlebar-h: 40px;
+  --ox-ribbon-h: 100px;
+  --ox-status-h: 26px;
+  --ox-gap: 8px;
+}
+
+/* ---------- Tema oscuro (colores de Microsoft 365, modo oscuro) ---------- */
+html[data-ox-theme="oscuro"] {
+  --ox-bg: #1f1f1f;
+  --ox-surface: #292929;
+  --ox-surface-2: #2e2e2e;
+  --ox-surface-3: #333333;
+  --ox-stroke: #3d3d3d;
+  --ox-stroke-2: #525252;
+  --ox-stroke-strong: #adadad;
+  --ox-text: #ffffff;
+  --ox-text-2: #d6d6d6;
+  --ox-text-3: #adadad;
+  --ox-disabled: #5c5c5c;
+  --ox-hover: #3d3d3d;
+  --ox-pressed: #474747;
+  --ox-icon: #e0e0e0;
+  --ox-accent: #479ef5;
+  --ox-accent-hover: #62abf5;
+  --ox-accent-pressed: #2886de;
+  --ox-accent-soft: #0e3a5e;
+  --ox-accent-soft-2: #0f548c;
+  --ox-on-accent: #0a0a0a;
+  --ox-danger: #f1707b;
+  --ox-danger-soft: #3b1418;
+  --ox-warn: #faa06b;
+  --ox-warn-soft: #3d2410;
+  --ox-ok: #54b054;
+  --ox-ok-soft: #142d14;
+  --ox-info: #479ef5;
+  --ox-ctx-azul: #479ef5;
+  --ox-ctx-verde: #54b054;
+  --ox-ctx-naranja: #faa06b;
+  --ox-ctx-morado: #c39bd3;
+  --ox-ctx-rojo: #f1707b;
+  --ox-ctx-gris: #adadad;
+  --ox-shadow-card: 0 0 2px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.5);
+  --ox-shadow-pop: 0 0 2px rgba(0,0,0,.5), 0 8px 16px rgba(0,0,0,.5);
+  --ox-shadow-dlg: 0 0 8px rgba(0,0,0,.5), 0 32px 64px rgba(0,0,0,.6);
+  --ox-overlay: rgba(0,0,0,.6);
+  --ox-focus: #ffffff;
+}
+
+/* ---------- Modo táctil ---------- */
+html[data-ox-density="tactil"] {
+  --ox-font-size: 14px;
+  --ox-control-h: 32px;
+  --ox-field-h: 40px;
+  --ox-menu-item-h: 40px;
+  --ox-tab-h: 44px;
+  --ox-titlebar-h: 48px;
+  --ox-ribbon-h: 124px;
+  --ox-status-h: 32px;
+  --ox-gap: 10px;
+}
+
+/* ---------- Distribución ---------- */
+.ox-host { margin: 0; }
+html:has(.ox-host), body.ox-host { height: 100%; }
+body.ox-host { overflow: hidden; }
+.ox-app {
+  display: grid; grid-template-rows: auto 1fr auto; height: 100%; min-height: 0; width: 100%;
+  font-family: var(--ox-font); font-size: var(--ox-font-size); color: var(--ox-text); background: var(--ox-bg);
+  -webkit-font-smoothing: antialiased; position: relative; overflow: hidden;
+}
+.ox-host:not(body) { height: 100vh; }
+.ox-app *, .ox-app *::before, .ox-app *::after, .ox-overlay-host *, .ox-menu, .ox-menu * { box-sizing: border-box; }
+.ox-app button, .ox-app input, .ox-app select, .ox-app textarea, .ox-menu button { font: inherit; color: inherit; }
+.ox-app button, .ox-menu button { cursor: default; }
+.ox-app [hidden], .ox-overlay-host [hidden] { display: none !important; }
+.ox-top { min-width: 0; }
+.ox-main { min-height: 0; min-width: 0; display: flex; }
+.ox-status-host { min-width: 0; }
+.ox-overlay-host { position: fixed; inset: 0; pointer-events: none; z-index: 1000; font-family: var(--ox-font); font-size: var(--ox-font-size); color: var(--ox-text); }
+.ox-overlay-host > * { pointer-events: auto; }
+
+/* ---------- Íconos (SVG como máscara, toman currentColor) ---------- */
+.ox-ico { display: inline-block; flex: none; background-color: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; vertical-align: middle; }
+.ox-ico-12 { width: 12px; height: 12px; }
+.ox-ico-16 { width: 16px; height: 16px; }
+.ox-ico-20 { width: 20px; height: 20px; }
+.ox-ico-24 { width: 24px; height: 24px; }
+.ox-ico-32 { width: 32px; height: 32px; }
+.ox-ico-48 { width: 48px; height: 48px; }
+.ox-ico-missing { background: none; -webkit-mask: none; mask: none; border: 1px dashed currentColor; border-radius: 3px; opacity: .5; }
+html[data-ox-density="tactil"] .ox-ico-16 { width: 20px; height: 20px; }
+
+/* ---------- Foco visible ---------- */
+.ox-app :focus-visible, .ox-overlay-host :focus-visible, .ox-menu :focus-visible { outline: 2px solid var(--ox-focus); outline-offset: -2px; border-radius: var(--ox-radius); }
+.ox-app :focus:not(:focus-visible) { outline: none; }
+
+/* ---------- Menús (cinta, contextual, Archivo) ---------- */
+.ox-menu {
+  position: fixed; z-index: 1000; min-width: 200px; max-width: 420px; max-height: calc(100vh - 16px); overflow: auto;
+  padding: 4px; background: var(--ox-surface); border-radius: var(--ox-radius-lg); box-shadow: var(--ox-shadow-pop);
+  border: 1px solid var(--ox-stroke); display: flex; flex-direction: column; outline: none;
+  font-family: var(--ox-font); font-size: var(--ox-font-size); color: var(--ox-text); animation: ox-pop-in .1s ease-out;
+}
+.ox-menu-item {
+  display: flex; align-items: center; gap: 8px; min-height: var(--ox-menu-item-h); padding: 0 10px 0 6px; border: 0;
+  border-radius: var(--ox-radius); background: transparent; text-align: left; width: 100%; color: var(--ox-text);
+}
+.ox-menu-item:hover:not(:disabled), .ox-menu-item:focus { background: var(--ox-hover); outline: none; }
+.ox-menu-item:focus-visible { outline: 2px solid var(--ox-focus); outline-offset: -2px; }
+.ox-menu-item:disabled { color: var(--ox-disabled); }
+.ox-menu-item:disabled .ox-ico { color: var(--ox-disabled); }
+.ox-menu-item.is-checked .ox-menu-label { font-weight: 600; }
+.ox-menu-item.has-desc { padding-top: 6px; padding-bottom: 6px; align-items: flex-start; }
+.ox-menu-icon { width: 20px; min-height: 20px; display: grid; place-items: center; color: var(--ox-icon); flex: none; }
+.ox-menu-item.has-desc .ox-menu-icon { width: 36px; }
+.ox-menu-item.is-checked .ox-menu-icon { color: var(--ox-accent); }
+.ox-menu-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ox-menu-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ox-menu-desc { color: var(--ox-text-2); font-size: 12px; line-height: 16px; white-space: normal; }
+.ox-menu-hint { color: var(--ox-text-2); font-size: 12px; margin-left: 24px; white-space: nowrap; }
+.ox-menu-sub { color: var(--ox-text-2); display: grid; place-items: center; }
+.ox-menu-sep { height: 1px; background: var(--ox-stroke); margin: 4px 0; flex: none; }
+.ox-menu-header { font-size: 12px; font-weight: 600; color: var(--ox-text-2); padding: 8px 8px 4px; }
+.ox-menu-empty { padding: 8px 10px; color: var(--ox-text-3); }
+@keyframes ox-pop-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes ox-fade { from { opacity: 0; } }
+@keyframes ox-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .ox-menu, .ox-app *, .ox-overlay-host * { animation: none !important; transition: none !important; } }
+
+/* ---------- Botones y campos estándar (diálogos, Archivo, paneles) ---------- */
+.ox-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 96px; height: var(--ox-field-h);
+  padding: 0 12px; border: 1px solid var(--ox-stroke-2); border-radius: var(--ox-radius); background: var(--ox-surface);
+  color: var(--ox-text); font-weight: 600; font-size: var(--ox-font-size); font-family: var(--ox-font);
+}
+.ox-button:hover:not(:disabled) { background: var(--ox-hover); }
+.ox-button:active:not(:disabled) { background: var(--ox-pressed); }
+.ox-button:disabled { color: var(--ox-disabled); border-color: var(--ox-stroke); }
+.ox-button-primary { background: var(--ox-accent); border-color: var(--ox-accent); color: var(--ox-on-accent); }
+.ox-button-primary:hover:not(:disabled) { background: var(--ox-accent-hover); border-color: var(--ox-accent-hover); }
+.ox-button-primary:active:not(:disabled) { background: var(--ox-accent-pressed); }
+.ox-button-danger { background: var(--ox-danger); border-color: var(--ox-danger); color: #fff; }
+.ox-button-sm { height: 26px; min-width: 0; padding: 0 10px; font-weight: 400; font-size: 12px; }
+.ox-button-icon { min-width: 0; width: var(--ox-field-h); padding: 0; }
+.ox-button-subtle { border-color: transparent; background: transparent; font-weight: 400; }
+.ox-input, .ox-select, .ox-textarea {
+  height: var(--ox-field-h); width: 100%; border: 1px solid var(--ox-stroke-2); border-bottom-color: var(--ox-stroke-strong);
+  border-radius: var(--ox-radius); padding: 0 10px; background: var(--ox-surface); color: var(--ox-text); outline: none;
+  font-family: var(--ox-font); font-size: var(--ox-font-size);
+}
+.ox-input:focus, .ox-select:focus, .ox-textarea:focus { border-bottom: 2px solid var(--ox-accent); }
+.ox-input:disabled { background: var(--ox-surface-2); color: var(--ox-text-3); }
+.ox-textarea { height: auto; min-height: 64px; padding: 6px 10px; resize: vertical; }
+.ox-check, .ox-radio { width: 16px; height: 16px; accent-color: var(--ox-accent); margin: 0; }
+.ox-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ox-field { display: flex; flex-direction: column; gap: 4px; }
+.ox-field > label { font-weight: 600; }
+.ox-check-label { display: inline-flex; align-items: center; gap: 8px; }
+.ox-muted { color: var(--ox-text-2); }
+.ox-kbd { font-family: var(--ox-font); font-size: 12px; padding: 1px 6px; border: 1px solid var(--ox-stroke-2); border-bottom-width: 2px; border-radius: var(--ox-radius); background: var(--ox-surface-2); white-space: nowrap; }
