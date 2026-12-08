@@ -676,7 +676,7 @@
         });
         if (def.commands) commands.register(def.commands);
         readyFns.forEach(function (f) { try { f(); } catch (e) { console.error('[ox] ready', e); } });
-        refreshNow();
+        invalidate();   // en microtask: las funciones de la app pueden usar `app` ya asignado
         return app;
     }
 

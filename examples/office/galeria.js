@@ -74,7 +74,7 @@
               '-', { command: 'demo.portapapeles', label: 'Pegado especial…', icon: 'pegar-especial' }] },
             { command: 'edit.cut', label: 'Cortar', icon: 'cortar', keytip: 'X' },
             { command: 'table.copy', label: 'Copiar', icon: 'copiar', keytip: 'C' },
-            { command: 'table.copyWithHeaders', label: 'Copiar con encabezados', icon: 'portapapeles', keytip: 'CE' }] },
+            { command: 'table.copyWithHeaders', label: 'Copiar con encabezados', icon: 'portapapeles', keytip: 'E' }] },
           { id: 'fuente', label: 'Fuente', collapseIcon: 'fuente', launcher: { command: 'demo.fuente', label: 'Fuente…' }, controls: [
             { type: 'stack', direction: 'row', controls: [
               { type: 'combo', id: 'fuente-nombre', command: 'demo.fuenteNombre', label: 'Fuente', width: 140, editable: true, options: ['Segoe UI', 'Aptos', 'Calibri', 'Arial', 'Consolas', 'Times New Roman'] },
