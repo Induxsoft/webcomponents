@@ -1,5 +1,7 @@
 # Contrato de la biblioteca «Office moderno» (`InduxsoftOffice`) · versión 0.1
 
+> **Reemplazado por [`contrato-1.0.md`](contrato-1.0.md)** (mismo contenido más agregados). Se conserva como referencia.
+
 *2026-12-08. Estado: **borrador publicado para que las apps empiecen** (CFDI Explorer, FactuDesk, Contabilidad, Nómina y, después, Códice). La implementación sigue en este mismo repo; mientras dure la 0.x pueden agregarse campos, pero lo que está aquí no se renombra ni se quita sin subir a 0.2 y avisar.*
 
 La biblioteca da a una app web el aspecto y el manejo de Microsoft 365 (2024+): cinta de opciones, menú **Archivo** tipo *backstage*, barra de acceso rápido, barra de estado, paneles acoplables, pestañas de documentos, diálogos, menú contextual, atajos (Ctrl+…, F‑teclas, Alt + *KeyTips*), temas claro/oscuro y modo táctil. Está pensada para AppDesk (WebView2 en Windows) pero funciona en cualquier navegador moderno (Chromium 110+, Firefox 115+, Safari 16+).

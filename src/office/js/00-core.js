@@ -10,8 +10,8 @@
 (function ()
 {
     'use strict';
-    var VERSION = '0.1.0';
-    var CONTRACT = '0.1';
+    var VERSION = '1.0.0';
+    var CONTRACT = '1.0';
     if (typeof window === 'undefined') return;
     var w = window, d = document;
 
@@ -65,8 +65,9 @@
     /** Elemento con foco real, atravesando shadow roots. */
     function deepActive()
     {
-        var a = d.activeElement;
-        while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+        var a = d.activeElement, r;
+        // edit-table usa shadow cerrado y lo guarda en _shadow: se cruza también para saber si se edita una celda.
+        while (a && (r = a.shadowRoot || (a.localName === 'edit-table' ? a._shadow : null)) && r.activeElement) a = r.activeElement;
         return a;
     }
     function isTyping(el)
@@ -139,8 +140,10 @@
     {
         var k = e.key;
         if (k === 'Control' || k === 'Shift' || k === 'Alt' || k === 'Meta') return '';
-        var key;
-        if (e.code && /^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
+        var key, shift = e.shiftKey;
+        // Puntuación por la tecla producida (en teclado español «/» es Mayús+7): no cuenta Mayús.
+        if (k === '/' || k === '+' || k === '-') { shift = false; key = k === '/' ? 'Slash' : (k === '+' ? 'Plus' : 'Minus'); }
+        else if (e.code && /^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
         else if (e.code && /^Digit\d$/.test(e.code)) key = e.code.slice(5);
         else if (k === ' ') key = 'Space';
         else if (k === '+' || e.code === 'NumpadAdd') key = 'Plus';
@@ -148,7 +151,7 @@
         else if (k === '/' || e.code === 'NumpadDivide') key = 'Slash';
         else if (k && k.length === 1) key = k.toUpperCase();
         else key = k;
-        return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.shiftKey ? 'Shift+' : '') + (e.altKey ? 'Alt+' : '') + key;
+        return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (shift ? 'Shift+' : '') + (e.altKey ? 'Alt+' : '') + key;
     }
     // Atajos que en un campo de texto son del campo.
     var TEXT_COMBOS = ['Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+Z', 'Ctrl+Y', 'Ctrl+A', 'Delete', 'Backspace', 'Home', 'End',
@@ -416,7 +419,7 @@
                 return;
             }
         }
-        d.addEventListener('keydown', onKeyDown);
+        d.addEventListener('keydown', onKeyDown, true);   // captura: edit-table detiene la propagación de Ctrl+letra
         if (def.keymap) for (var km in def.keymap)
         {
             var kv = def.keymap[km];
@@ -659,7 +662,7 @@
         {
             destroyed = true;
             closeAllPopups();
-            d.removeEventListener('keydown', onKeyDown);
+            d.removeEventListener('keydown', onKeyDown, true);
             d.removeEventListener('focusin', onFocusIn);
             d.removeEventListener('selectionchange', onSel);
             if (mql && mql.removeEventListener) mql.removeEventListener('change', onScheme);

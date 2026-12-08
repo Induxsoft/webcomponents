@@ -204,6 +204,8 @@ html[data-ox-density="tactil"] .ox-ico-16 { width: 20px; height: 20px; }
   font-family: var(--ox-font); font-size: var(--ox-font-size);
 }
 .ox-input:focus, .ox-select:focus, .ox-textarea:focus { border-bottom: 2px solid var(--ox-accent); }
+.ox-app .ox-input:focus-visible, .ox-app .ox-select:focus-visible, .ox-app .ox-textarea:focus-visible,
+.ox-overlay-host .ox-input:focus-visible, .ox-overlay-host .ox-select:focus-visible, .ox-overlay-host .ox-textarea:focus-visible { outline: none; }
 .ox-input:disabled { background: var(--ox-surface-2); color: var(--ox-text-3); }
 .ox-textarea { height: auto; min-height: 64px; padding: 6px 10px; resize: vertical; }
 .ox-check, .ox-radio { width: 16px; height: 16px; accent-color: var(--ox-accent); margin: 0; }

@@ -1,6 +1,6 @@
 # Cómo incluir InduxsoftOffice en una app de AppDesk
 
-Guía práctica para las apps V12 de escritorio (CFDI Explorer, FactuDesk, Contabilidad, Nómina, Códice). El contrato completo está en [`contrato-0.1.md`](contrato-0.1.md); la galería con todos los controles, en [`examples/office/index.html`](../../examples/office/index.html).
+Guía práctica para las apps V12 de escritorio (CFDI Explorer, FactuDesk, Contabilidad, Nómina, Códice). El contrato completo está en [`contrato-1.0.md`](contrato-1.0.md); la galería con todos los controles, en [`examples/office/index.html`](../../examples/office/index.html).
 
 ## 1. Copiar la biblioteca a la app
 
@@ -71,7 +71,7 @@ await appdesk.apps.install({ app_id: 'induxsoft.cfdiexplorer', manifest: '/manif
 
 - Los íconos van **dentro** del JS: no hay que precachear SVG sueltos.
 - La biblioteca no usa Service Workers, `fetch` ni fuentes web (usa Segoe UI de Windows): no hay nada más que guardar.
-- Si cambias de versión de la biblioteca, sube `APP_VERSION` para que AppDesk vuelva a descargar el precache (§3.8). Conviene poner la versión en la URL (`induxsoft.office.js?v=0.1.0`) y usar esa misma URL en el precache: AppDesk guarda la URL con su query.
+- Si cambias de versión de la biblioteca, sube `APP_VERSION` para que AppDesk vuelva a descargar el precache (§3.8). Conviene poner la versión en la URL (`induxsoft.office.js?v=1.0.0`) y usar esa misma URL en el precache: AppDesk guarda la URL con su query.
 
 ## 4. Lo que la biblioteca hace con AppDesk (y lo que no)
 

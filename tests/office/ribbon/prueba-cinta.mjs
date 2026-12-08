@@ -92,7 +92,10 @@ console.log('1. Controles, comandos y estado');
   ok((await hechos(p)).includes('demo.bold') && (await p.getAttribute('[data-ox-id="demo.bold"]', 'aria-pressed')) === 'false', 'atajo de control Ctrl+N ejecuta Negrita');
   ok((await p.evaluate(() => window.__src)).includes('shortcut'), 'ctx.source = shortcut para el atajo');
   // enabled false
-  ok(await p.isDisabled('[data-ox-id="table.copy"]'), 'control con comando sin registrar sale deshabilitado');
+  // (Con la parte 40-tables, table.copy ya está registrado: se quita un comando de la demo para probar el caso.)
+  await p.evaluate(() => app.commands.unregister('demo.importar'));
+  await p.waitForTimeout(30);
+  ok(await p.isDisabled('[data-ox-id="demo.importar"]'), 'control con comando sin registrar sale deshabilitado');
   ok(await p.isDisabled('[data-ox-id="qat-file.save"]'), 'Guardar (enabled=false) deshabilitado en acceso rápido');
   await p.evaluate(() => app.context.set('document.dirty', true));
   await p.waitForTimeout(30);
@@ -287,8 +290,10 @@ console.log('3. KeyTips y teclado');
   await p.waitForTimeout(30);
   ok(await p.evaluate(() => window.__hechos.some((x) => x.id === 'demo.search' && x.arg === 'timbre')), 'Intro en la búsqueda ejecuta el comando con el texto');
   // Navegación: F6 → pestaña activa; flechas entre pestañas; flecha abajo al panel; flechas en el panel
+  // (Con el shell, el clic en (600, 500) cae en la edit-table del documento y F6 iría al panel derecho: se parte sin
+  // foco, y F6 va a la primera región, la cinta.)
   await p.mouse.click(600, 500);
-  await p.evaluate(() => app.ribbon.activate('inicio'));
+  await p.evaluate(() => { app.ribbon.activate('inicio'); document.activeElement && document.activeElement.blur(); });
   await p.keyboard.press('F6');
   ok(await p.evaluate(() => document.activeElement.getAttribute('role') === 'tab' && document.activeElement.dataset.oxId === 'tab-inicio'), 'F6 lleva el foco a la pestaña activa');
   await p.keyboard.press('ArrowRight');

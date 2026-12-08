@@ -1789,7 +1789,7 @@
         {
             if (!ribbonEl.isConnected || card.hidden) return false;
             if (app.context.get('backstage.open')) return false;
-            if (d.querySelector('[aria-modal="true"]')) return false;
+            if (d.querySelector('[aria-modal="true"]:not([hidden])')) return false;
             return true;
         }
         function onKeyDownCap(e)
@@ -1821,7 +1821,7 @@
             api.closeAllPopups();
             ktOpen('root');
         }
-        function onKeyDownBubble(e)
+        function onKeyDownAlt(e)
         {
             if (e.defaultPrevented || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || KT.open) return;
             if (!e.code || !/^Key[A-Z]$/.test(e.code)) return;
@@ -1829,27 +1829,29 @@
             if (!canKeytips()) return;
             if (L === 'F')
             {
-                if (commands.has('ox.backstage')) { e.preventDefault(); commands.run('ox.backstage', undefined, { source: 'keytip', control: { id: 'tab-file', type: 'file', el: fileBtn, def: null } }); }
+                if (commands.has('ox.backstage')) { e.preventDefault(); e.stopPropagation(); commands.run('ox.backstage', undefined, { source: 'keytip', control: { id: 'tab-file', type: 'file', el: fileBtn, def: null } }); }
                 return;
             }
             var roots = rootTargets();
             var hit = roots.find(function (x) { return x.tab && x.key === L; });
             if (!hit) return;
-            e.preventDefault();
+            e.preventDefault(); e.stopPropagation();   // que no llegue a la edit-table (empezaría a editar con la letra)
             api.closeAllPopups();
             hit.act();
         }
         function onPointerAny() { altArmed = false; }
         d.addEventListener('keydown', onKeyDownCap, true);
         d.addEventListener('keyup', onKeyUpCap, true);
-        d.addEventListener('keydown', onKeyDownBubble);
+        // Alt+letra en captura: edit-table detiene la propagación de las teclas con el foco en ella. Los atajos del
+        // núcleo (keymap de la app) escuchan antes en captura y, si atienden la tecla, la marcan defaultPrevented.
+        d.addEventListener('keydown', onKeyDownAlt, true);
         d.addEventListener('pointerdown', onPointerAny, true);
         api.cleanup.push(function ()
         {
             ktClose();
             d.removeEventListener('keydown', onKeyDownCap, true);
             d.removeEventListener('keyup', onKeyUpCap, true);
-            d.removeEventListener('keydown', onKeyDownBubble);
+            d.removeEventListener('keydown', onKeyDownAlt, true);
             d.removeEventListener('pointerdown', onPointerAny, true);
             if (undoPop) undoPop();
             if (flyout) flyout.close();

@@ -14,7 +14,7 @@
 {
     'use strict';
     if (!window.InduxsoftOffice) return;
-    var d = document;
+    var d = document, w = window;
 
     // Cifras de la barra de estado (orden de Excel).
     var CIFRAS = [
@@ -63,6 +63,44 @@
     function seguro(f, dflt) { try { return f(); } catch (e) { return dflt; } }
     function sombra(t) { return t ? (t._shadow || t.shadowRoot || null) : null; }
     function tipo(c) { return String((c && c.type) || '').toLowerCase(); }
+
+    // edit-table no es enfocable por sí misma (sin tabindex ni delegatesFocus): su teclado vive en el selector de la
+    // celda, dentro del shadow. focus() sobre la tabla (F6 al documento, Tab de la app, código) enfoca su celda activa
+    // o la primera celda visible, como Excel al volver a la hoja. Si no hay celdas, se comporta como siempre.
+    function instalarFoco()
+    {
+        var C = w.customElements && w.customElements.get('edit-table');
+        if (!C || C.prototype.__oxFoco) return;
+        var nativo = HTMLElement.prototype.focus;
+        Object.defineProperty(C.prototype, '__oxFoco', { value: true });
+        Object.defineProperty(C.prototype, 'focus', {
+            configurable: true, writable: true,
+            value: function (o)
+            {
+                var t = this, s = sombra(t);
+                if (s && s.activeElement) return;   // el foco ya está dentro de la tabla
+                var td = null;
+                if (s && typeof t.CellFocus === 'function') seguro(function ()
+                {
+                    var r = t.CurrentRowIndex(), c = t.CurrentColIndex();
+                    var tr = r >= 0 && typeof t.GetTrByIndex === 'function' ? t.GetTrByIndex(r) : null;
+                    if (tr && tr.offsetParent !== null)
+                    {
+                        var tds = tr.querySelectorAll('td:not(.et-sel-col)');
+                        td = c >= 0 && tds[c] && !tds[c].classList.contains('hidde-col') ? tds[c] : tr.querySelector('td:not(.et-sel-col):not(.hidde-col)');
+                    }
+                    if (!td) td = s.querySelector('tbody tr td:not(.et-sel-col):not(.hidde-col)');
+                    if (td) t.CellFocus(td);
+                });
+                if (!(s && s.activeElement)) nativo.call(t, o);
+            }
+        });
+    }
+    if (w.customElements)
+    {
+        if (w.customElements.get('edit-table')) instalarFoco();
+        else w.customElements.whenDefined('edit-table').then(instalarFoco);
+    }
 
     InduxsoftOffice._module('tables', 40, function install(app, def, api)
     {

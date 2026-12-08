@@ -175,6 +175,8 @@ await prueba('Ctrl+V en solo lectura no hace nada; paste sin texto en el arg lee
 await prueba('table.cut deja la celda vacía y copia', async (p) => {
   await celda(p, 'facturas', 2, 1).click();
   await p.keyboard.press('Control+x');
+  // table.cut es asíncrono (escribe el portapapeles y luego vacía la celda): se espera a que termine.
+  await p.waitForFunction(() => document.getElementById('facturas').DataArray[1].cliente === '', null, { timeout: 2000 }).catch(() => {});
   igual(await ev(p, () => [navigator.clipboard.readText(), document.getElementById('facturas').DataArray[1].cliente]).then(async (x) => [await ev(p, () => navigator.clipboard.readText()), x[1]]), ['Papelería Centro', '']);
 });
 
@@ -290,15 +292,30 @@ await prueba('filas: Ctrl+Insert, Ctrl+Supr con confirmación; solo con foco en 
   await celda(p, 'facturas', 3, 1).click();
   await p.keyboard.press('Control+Insert');
   igual(await ev(p, () => document.getElementById('facturas').DataArray.length), 13, 'insertada');
-  let pregunta = '';
-  p.on('dialog', (d) => { pregunta = d.message(); d.accept(); });
+  // La confirmación es el diálogo propio del shell (app.confirm, asíncrono), ya no window.confirm.
+  const dlg = '.ox-dialog-msg';
+  const pregunta = async () => { await p.waitForSelector(dlg, { timeout: 2000 }); return p.locator(dlg + ' .ox-msg-text').innerText(); };
   await p.keyboard.press('Control+Delete');
+  const q1 = await pregunta();
+  await p.keyboard.press('Enter');   // el foco está en «Eliminar»
+  await p.waitForSelector(dlg, { state: 'detached', timeout: 2000 });
   await p.waitForTimeout(50);
-  igual([pregunta, await ev(p, () => document.getElementById('facturas').DataArray.length)], ['¿Eliminar la fila?', 12], 'eliminada');
+  igual([q1, await ev(p, () => document.getElementById('facturas').DataArray.length)], ['¿Eliminar la fila?', 12], 'eliminada');
+  si(await ev(p, () => { const t = document.getElementById('facturas'); return !!t._shadow.activeElement; }), 'el foco vuelve a la tabla');
   await ev(p, () => document.getElementById('facturas').SelectRows([0, 1, 2]));
-  await ev(p, () => app.commands.run('table.rowDelete'));
-  igual([pregunta, await ev(p, () => document.getElementById('facturas').DataArray.length)], ['¿Eliminar 3 filas?', 9], 'varias');
-  // Con app.confirm (lo aporta otra parte) se usa ese
+  const corre = ev(p, () => app.commands.run('table.rowDelete'));
+  const q2 = await pregunta();
+  await p.locator(dlg + ' button', { hasText: 'Eliminar' }).click();
+  await corre;
+  igual([q2, await ev(p, () => document.getElementById('facturas').DataArray.length)], ['¿Eliminar 3 filas?', 9], 'varias');
+  // Cancelar (Esc) no elimina (otra celda: un segundo clic en la celda activa empezaría a editarla)
+  await celda(p, 'facturas', 2, 2).click();
+  await p.keyboard.press('Control+Delete');
+  await pregunta();
+  await p.keyboard.press('Escape');
+  await p.waitForSelector(dlg, { state: 'detached', timeout: 2000 });
+  igual(await ev(p, () => document.getElementById('facturas').DataArray.length), 9, 'cancelada');
+  // Si la app reemplaza app.confirm, se usa ese
   await ev(p, () => { app.confirm = (m) => { window.__conf = m; return Promise.resolve(false); }; });
   await celda(p, 'facturas', 1, 1).click();
   await p.keyboard.press('Control+Delete');

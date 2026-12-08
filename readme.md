@@ -11,7 +11,7 @@ Descripción de las funciones y propiedades de los Web Components:
 - **[DateRange](#DateRange)** (Controles de rango de fechas)
 - **[SafeInput](#SafeInput)** (Entrada con validación personalizada)
 - **[MediaList](#MediaList)** (Lista de archivos multimedia)
-- **[InduxsoftOffice](docs/office/contrato-0.1.md)** (Interfaz de escritorio estilo Microsoft 365: cinta, Archivo, paneles, diálogos; [guía para AppDesk](docs/office/guia-appdesk.md), [galería](examples/office/index.html))
+- **[InduxsoftOffice](docs/office/contrato-1.0.md)** (Interfaz de escritorio estilo Microsoft 365: cinta, Archivo, paneles, diálogos; [guía para AppDesk](docs/office/guia-appdesk.md), [galería](examples/office/index.html))
 ___
 
 <a name="EditSelect"></a>
