@@ -637,8 +637,14 @@
             focusFirstIn: focusFirstIn,
             ctx: baseCtx,
             normCombo: normCombo,
-            cleanup: []
+            cleanup: [],
+            // Tipos de elemento de la barra de estado que aportan otras partes (p. ej. 'table-summary' de tables):
+            // statusTypes[tipo] = function (el, item, app, api) { return { update: function () {…} } | void }.
+            statusTypes: {},
+            // ready(fn): fn corre después de instalar todas las partes y registrar def.commands.
+            ready: function (fn) { readyFns.push(fn); }
         };
+        var readyFns = [];
         app.shortcuts = { list: shortcuts.list };
         app.contextMenu = function (where, items, o)
         {
@@ -669,6 +675,7 @@
             catch (e) { console.error('[ox] parte ' + m.name, e); }
         });
         if (def.commands) commands.register(def.commands);
+        readyFns.forEach(function (f) { try { f(); } catch (e) { console.error('[ox] ready', e); } });
         refreshNow();
         return app;
     }
