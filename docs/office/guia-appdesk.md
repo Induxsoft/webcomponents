@@ -55,7 +55,7 @@ El orden importa: `editable.js` antes de `induxsoft.office.js`, para que la tabl
 
 ## 3. Precache (app que abre sin red)
 
-En la llamada a `appdesk.apps.install` (manual del programador §3.4–3.5) agrega los archivos de la biblioteca a tu lista. `src/office/precache.json` dice cuáles son:
+En la llamada a `appdesk.apps.install` (manual del programador §3.4–3.5) agrega los archivos de la biblioteca a tu lista. `src/office/precache.json` dice cuáles son: `files` (siempre) y `withTables` (`editable.js` y `excel.js`, si la app usa tablas o exporta a Excel; sin ellos la app abre sin red pero sin tablas). Ejemplo con todo:
 
 ```js
 const PRECACHE = [

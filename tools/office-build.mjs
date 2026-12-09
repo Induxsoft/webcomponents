@@ -12,5 +12,7 @@ const aviso = '/* Generado por tools/office-build.mjs desde src/office/js y src/
 fs.writeFileSync(of('induxsoft.office.js'), aviso + junta('js', '.js'));
 fs.writeFileSync(of('induxsoft.office.css'), aviso + junta('css', '.css'));
 const ver = (fs.readFileSync(of('js/00-core.js'), 'utf8').match(/VERSION = '([^']+)'/) || [])[1];
-fs.writeFileSync(of('precache.json'), JSON.stringify({ version: ver, files: ['induxsoft.office.js', 'induxsoft.office.css'] }, null, 2) + '\n');
+fs.writeFileSync(of('precache.json'), JSON.stringify({ version: ver, files: ['induxsoft.office.js', 'induxsoft.office.css'],
+  // Si la app usa tablas o exporta a Excel, también estos (rutas relativas a src/office/):
+  withTables: ['../js/induxsoft.controls.editable.js', '../js/induxsoft.controls.excel.js'] }, null, 2) + '\n');
 for (const f of ['induxsoft.office.js', 'induxsoft.office.css']) console.log(f, fs.statSync(of(f)).size, 'bytes');

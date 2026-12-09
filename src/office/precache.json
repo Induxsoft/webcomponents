@@ -3,5 +3,9 @@
   "files": [
     "induxsoft.office.js",
     "induxsoft.office.css"
+  ],
+  "withTables": [
+    "../js/induxsoft.controls.editable.js",
+    "../js/induxsoft.controls.excel.js"
   ]
 }
