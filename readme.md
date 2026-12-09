@@ -262,6 +262,20 @@ ___
    - opts.headers: (bool - opcional) la primera línea son títulos de columna; por omisión se detecta.
    - opts.fill: (bool - opcional) un solo valor con varias filas seleccionadas llena esa columna en todas.
    - Evento **BeforePaste** (cancelable): `e.detail.text` se puede cambiar antes de pegar.
+ - **addEventListener(tipo, fn)** (2.0.0-beta.6): los eventos de *Events* (`EdiTable.Const.Events`: `entercell`, `fieldupdated`, `beforepaste`…) siguen yendo al manejo propio, uno por evento, como siempre. `rowopen`, `datachange` y `rowdragstart` son eventos DOM del host y se registran siempre.
+   - Eventos DOM estándar que pasan al host sin `native-events="true"`: `focus`, `blur`, `focusin`, `focusout`, `dragstart`, `drag`, `dragend`, `dragenter`, `dragover`, `dragleave`, `drop`, `pointer*`, `mousedown`, `mouseup`, `mousemove`, `mouseover`, `mouseout`, `mouseenter`, `mouseleave`, `touch*`, `wheel`, `copy`, `cut`, `paste` y `contextmenu`.
+   - El clic y el teclado (`click`, `dblclick`, `auxclick`, `keydown`, `keyup`, `keypress`) y `input`, `beforeinput` y `change` siguen ignorándose salvo con `native-events="true"` (hay páginas que ya los registran y no deben empezar a recibirlos).
+   - Un nombre que no es de la tabla ni DOM estándar se ignora y se avisa una vez por nombre en la consola, a nivel *debug* («Verbose» en DevTools): `[edit-table] evento no reconocido: …; usa native-events="true"`.
+ - **RowDrag** / atributo **row-drag="external"** (2.0.0-beta.6, `EditTable.features` incluye `'rowDrag'`): las filas se pueden arrastrar hacia otro elemento de la página (un árbol, una carpeta, otra lista) **sin reordenarse**. Si `can-move-row` está activo (también el predeterminado de `show-tree`), manda `can-move-row` y `row-drag` no hace nada.
+   - Al empezar el arrastre se dispara en el host `rowdragstart` (CustomEvent, `bubbles`, `composed`, cancelable) con `e.detail = { rows, indices, dataTransfer, originalEvent }`: las filas seleccionadas (multi-select, solo las que pasan el filtro) si la fila arrastrada está en la selección, o solo esa fila. El consumidor llena `dataTransfer` (`setData`, `effectAllowed`, `setDragImage`); `e.preventDefault()` cancela el arrastre. De antemano va `application/x-edit-table-rows` con los índices en JSON.
+   - Funciona con filas virtuales, árbol, grupos y paginación: `draggable` se pone en la fila solo al presionar sobre ella y se quita al soltar. No arrastra desde controles (el editor de la celda, casillas, botones) ni desde la columna de selección; mientras dura el arrastre, las filas llevan la clase `et-row-dragsrc`. Con `row-drag` arrastrar sobre una fila no selecciona texto.
+   - El atributo no se observa: se lee en cada arrastre si la tabla cargó con él. Para encenderlo después en una tabla que no lo traía, asignar `RowDrag = 'external'`; `RowDrag = null` vuelve al atributo y cualquier otro valor lo apaga.
+   ```js
+   tabla.addEventListener('rowdragstart', (e) => {
+       e.detail.dataTransfer.setData('text/plain', e.detail.rows.map(r => r.uuid).join('\n'));
+       e.detail.dataTransfer.effectAllowed = 'copy';
+   });
+   ```
 
 #### Atributos del componente:
  - **data**: (opcional) datos de la tabla (ej: [{"title1":"value1"},...]).
@@ -273,6 +287,8 @@ ___
  - **can-move-row**: (opcional): Establece que las filas puedan ser movidas (true/false, def: false, si show-tree es true def: true).
  - **hidde-selector**: (opcional): Oculta el selector de edición de la celda (true/false, def: false).
  - **hide-row-selector**: (opcional): Oculta el selector de selección de la fila (true/false, def: false).
+ - **row-drag**: (opcional, 2.0.0-beta.6): `external` hace arrastrables las filas hacia fuera de la tabla sin reordenarlas (evento `rowdragstart`; ver *RowDrag*). Con `can-move-row` activo no tiene efecto.
+ - **native-events**: (opcional): `true` deja pasar a `addEventListener` cualquier evento que no sea de la tabla (por ejemplo `click` y `keydown`).
 
 #### Atributos de las columnas del componente:
  - **type**: (opcional, def: Text) Tipo de celda: Text,Number,Date,DateTime,Memo,Check,Select,Custom,NoEditable (def:Text).

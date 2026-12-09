@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>edit-table beta.6: eventos DOM y row-drag="external"</title>
+<script src="../../../src/js/induxsoft.controls.editable.js"></script>
+<style> edit-table { display:block; width:600px; } #destino { position:fixed; top:10px; right:10px; width:200px; height:60px; border:1px dashed #888; } </style>
+</head>
+<body>
+<!-- t1: multi-select + row-drag externo -->
+<edit-table id="t1" multi-select="checkbox" row-drag="external">
+<edit-thead><edit-tr>
+<edit-th type="Text" field="codigo">Código</edit-th>
+<edit-th type="Text" field="nombre">Nombre</edit-th>
+</edit-tr></edit-thead>
+</edit-table>
+<!-- t2: can-move-row manda sobre row-drag -->
+<edit-table id="t2" can-move-row="true" row-drag="external">
+<edit-thead><edit-tr>
+<edit-th type="Text" field="codigo">Código</edit-th>
+<edit-th type="Text" field="nombre">Nombre</edit-th>
+</edit-tr></edit-thead>
+</edit-table>
+<!-- t3: filas virtuales + row-drag -->
+<edit-table id="t3" virtual-rows="true" row-height="28" row-drag="external" multi-select="checkbox" style="height:200px">
+<edit-thead><edit-tr>
+<edit-th type="NoEditable" field="codigo">Código</edit-th>
+<edit-th type="NoEditable" field="nombre">Nombre</edit-th>
+</edit-tr></edit-thead>
+</edit-table>
+<!-- t4: sin row-drag (eventos DOM con addEventListener) -->
+<edit-table id="t4">
+<edit-thead><edit-tr>
+<edit-th type="Text" field="codigo">Código</edit-th>
+<edit-th type="Text" field="nombre">Nombre</edit-th>
+</edit-tr></edit-thead>
+</edit-table>
+<!-- t5: árbol con can-move-row="false" + row-drag; t6: árbol con el predeterminado (can-move-row activo) -->
+<edit-table id="t5" show-tree="true" key="id" parentkey="padre" can-move-row="false" row-drag="external">
+<edit-thead><edit-tr>
+<edit-th type="NoEditable" field="codigo">Código</edit-th>
+<edit-th type="Text" field="nombre">Nombre</edit-th>
+</edit-tr></edit-thead>
+</edit-table>
+<edit-table id="t6" show-tree="true" key="id" parentkey="padre" row-drag="external">
+<edit-thead><edit-tr>
+<edit-th type="NoEditable" field="codigo">Código</edit-th>
+<edit-th type="Text" field="nombre">Nombre</edit-th>
+</edit-tr></edit-thead>
+</edit-table>
+<div id="destino">soltar aquí</div>
+<script>
+const filas = (n, p) => Array.from({ length: n }, (_, i) => ({ codigo: p + (i + 1), nombre: 'Fila ' + (i + 1) }));
+document.addEventListener('DOMContentLoaded', () => {
+  for (const [id, n] of [['t1', 5], ['t2', 4], ['t3', 2000], ['t4', 3]]) {
+    const t = document.getElementById(id);
+    t.DataArray = filas(n, id + '-');
+    t._printRows();
+  }
+  const arbol = () => [{ id: 1, padre: null, codigo: 'A', nombre: 'Raíz A' }, { id: 2, padre: 1, codigo: 'A1', nombre: 'Hija A1' }, { id: 3, padre: 1, codigo: 'A2', nombre: 'Hija A2' }, { id: 4, padre: null, codigo: 'B', nombre: 'Raíz B' }];
+  for (const id of ['t5', 't6']) { const t = document.getElementById(id); t.DataArray = arbol(); t._expandOnStart = true; t._printTreeData(); }
+  document.documentElement.dataset.listo = '1';
+});
+</script>
+</body>
+</html>

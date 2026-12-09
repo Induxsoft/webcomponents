@@ -159,7 +159,7 @@ await prueba('table.paste con texto y Ctrl+V (tipos, readonly, eventos, filas nu
   await celda(p, 'facturas', 5, 5).click();
   await ev(p, () => app.commands.run('table.paste', { text: '42' }));
   igual(await ev(p, () => [4, 5, 6, 7].map((i) => document.getElementById('facturas').DataArray[i].cantidad)), ['42', '42', '42', 3], 'llenar selección');
-  igual(await ev(p, () => [EditTable.features.includes('paste'), EditTable.version]), [true, '2.0.0-beta.5']);
+  igual(await ev(p, () => [EditTable.features.includes('paste'), EditTable.version]), [true, '2.0.0-beta.6']);
 });
 
 await prueba('Ctrl+V en solo lectura no hace nada; paste sin texto en el arg lee el portapapeles', async (p) => {

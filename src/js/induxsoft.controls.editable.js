@@ -909,7 +909,7 @@ class EditTable extends HTMLElement
     _dataArrayBackup = null;
     _sorTable=true;
     // F1: versión y funciones disponibles (R6). La lista se llena en las fases siguientes.
-    static version = "2.0.0-beta.5";   // integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar)
+    static version = "2.0.0-beta.6";   // integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
     static features = [];
 
     constructor()
@@ -1249,6 +1249,7 @@ class EditTable extends HTMLElement
             this._f8Iniciar();   // F8a: search-bar, enter-mode, skip-readonly y row-rules
             this._f9Iniciar();   // F9: cell-cursor y text-select
             this._f10Iniciar();   // F10: cell-overflow, group-panel-mode, rowopen y datachange
+            this._f12Iniciar();   // F12: row-drag="external" (rowdragstart)
 
             // Si no se ha proporcionado el atributo data para el dataArray se genera a partir del contenido de la tabla
             if (this.DataArray.length < 1) this.UpdateData();
@@ -5965,14 +5966,38 @@ class EditTable extends HTMLElement
     }
     // ===== F4: fin
 
+    // F12 (beta.6): eventos DOM estándar que addEventListener deja pasar al host sin native-events="true".
+    // Ninguno está en EdiTable.Const.Events (esos siguen yendo al manejo propio). Quedan fuera, a propósito, el clic
+    // y el teclado (click, dblclick, auxclick, keydown, keyup, keypress) y la captura (input, beforeinput, change):
+    // hay consumidores que ya los registran y hoy se ignoran (InduxsoftOffice registra click y keyup; el banco fija
+    // click y keydown ignorados en eventos/nativos-ignorados): siguen pidiendo native-events="true", sin aviso.
+    static _f12DomPasan = new Set(['focus', 'blur', 'focusin', 'focusout',
+        'dragstart', 'drag', 'dragend', 'dragenter', 'dragover', 'dragleave', 'drop',
+        'pointerdown', 'pointerup', 'pointermove', 'pointerover', 'pointerout', 'pointerenter', 'pointerleave',
+        'pointercancel', 'gotpointercapture', 'lostpointercapture',
+        'mousedown', 'mouseup', 'mousemove', 'mouseover', 'mouseout', 'mouseenter', 'mouseleave',
+        'touchstart', 'touchend', 'touchmove', 'touchcancel',
+        'wheel', 'copy', 'cut', 'paste', 'contextmenu']);
+    static _f12DomReservados = new Set(['click', 'dblclick', 'auxclick', 'keydown', 'keyup', 'keypress', 'input', 'beforeinput', 'change']);
+    static _f12Avisados = new Set();
+
     addEventListener(type, listener) {
-        // F10: rowopen y datachange son eventos DOM (CustomEvent) del host: siempre se registran.
-        if (typeof type == "string" && (type.toLowerCase() == 'rowopen' || type.toLowerCase() == 'datachange')) return super.addEventListener(...arguments);
+        // F10: rowopen y datachange son eventos DOM (CustomEvent) del host: siempre se registran. F12: rowdragstart también.
+        if (typeof type == "string" && (type.toLowerCase() == 'rowopen' || type.toLowerCase() == 'datachange' || type.toLowerCase() == 'rowdragstart')) return super.addEventListener(...arguments);
         const known = Object.values(this.EdiTable.Const.Events);
         if (typeof type == "string" && !known.includes(type.toLowerCase()))
         {
             // Antes se ignoraban en silencio; ahora pueden habilitarse con native-events="true".
-            if (this.NativeEvents) super.addEventListener(...arguments);
+            // F12: los DOM estándar de _f12DomPasan pasan siempre (no chocan con Const.Events).
+            const t = type.toLowerCase();
+            if (this.NativeEvents || EditTable._f12DomPasan.has(t)) return super.addEventListener(...arguments);
+            if (!EditTable._f12DomReservados.has(t) && !EditTable._f12Avisados.has(t))
+            {
+                // Aviso único por nombre. Va a console.debug (nivel «Verbose» de DevTools) y no a console.warn para que
+                // las páginas que hoy registran nombres desconocidos no vean mensajes nuevos (regla de oro del banco).
+                EditTable._f12Avisados.add(t);
+                console.debug('[edit-table] evento no reconocido: ' + type + '; usa native-events="true"');
+            }
             return;
         }
         if (typeof type != "string" || typeof listener != "function") return;
@@ -12347,6 +12372,128 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         return res;
     }
     // ===== F11: fin
+
+    // ===== F12 (beta.6): arrastrar filas hacia fuera de la tabla (row-drag="external")
+    // - row-drag="external" (o la propiedad RowDrag = 'external') hace arrastrables las filas de datos hacia otro
+    //   elemento de la página (un árbol, una carpeta, otra lista) SIN reordenarlas. Si can-move-row está activo
+    //   (CanMoveRow, también el predeterminado de show-tree), manda can-move-row y row-drag no hace nada.
+    // - El atributo no se observa (observedAttributes no cambia): se lee en cada arrastre. Los listeners (en el shadow)
+    //   se ponen solo si la tabla carga con row-drag o cuando se asigna la propiedad RowDrag; para encenderlo después
+    //   de cargar en una tabla que no lo traía, usar la propiedad. La propiedad, si se asigna, gana sobre el atributo
+    //   (RowDrag = null vuelve al atributo). Sin row-drag no se agrega ningún listener (el banco queda idéntico).
+    // - No se pinta nada nuevo: draggable="true" se pone en la fila solo al presionar el botón principal sobre ella y
+    //   se quita al soltar o al terminar el arrastre. Por eso funciona igual con filas virtuales, árbol, grupos,
+    //   paginación y tarjetas, sin tocar _printRows. No arrastra desde controles (input, select, textarea, button,
+    //   contenteditable: el editor de la celda), desde la columna de casillas (et-sel-col), ni filas de grupo,
+    //   de relleno o de tablas anidadas en plantillas.
+    // - Al empezar el arrastre emite en el host CustomEvent('rowdragstart', { detail: { rows, indices, dataTransfer,
+    //   originalEvent }, bubbles, composed, cancelable }). rows/indices: las filas seleccionadas (multi-select) si
+    //   la fila arrastrada está en la selección (solo las que pasan el filtro), o solo esa fila. El consumidor llena
+    //   dataTransfer (setData, effectAllowed, setDragImage). preventDefault() cancela el arrastre.
+    //   De antemano va 'application/x-edit-table-rows' con los índices (JSON), para que el arrastre arranque en
+    //   todos los navegadores aunque el consumidor no ponga datos.
+    // - Mientras dura el arrastre, las filas arrastradas llevan la clase et-row-dragsrc (sin estilo propio).
+    static { this.features.push('rowDrag'); }
+    static _f12Norm(v)
+    {
+        if (v === true) return 'external';
+        return (String(v ?? '').trim().toLowerCase() === 'external' ? 'external' : null);
+    }
+
+    _f12RowDrag = undefined;   // undefined: manda el atributo row-drag
+    _f12Escuchando = false;
+    _f12Tr = null;             // fila a la que F12 le puso draggable (para quitárselo)
+    _f12Arrastrando = null;    // filas (tr) marcadas durante el arrastre
+
+    get RowDrag() { return (this._f12RowDrag !== undefined ? this._f12RowDrag : EditTable._f12Norm(this.getAttribute('row-drag'))); }
+    set RowDrag(v) { this._f12RowDrag = (v == null ? undefined : EditTable._f12Norm(v)); if (this._f1Inicializada) this._f12Escuchar(); }
+
+    _f12Activo() { return (this.RowDrag === 'external' && !this.CanMoveRow); }
+
+    _f12Iniciar()
+    {
+        if (this.hasAttribute('row-drag') || this._f12RowDrag !== undefined) this._f12Escuchar();
+    }
+    _f12Escuchar()
+    {
+        if (!this._shadow || this._f12Escuchando) return;
+        this._f12Escuchando = true;
+        // En el shadow (no son globales): viven y mueren con el componente. Si row-drag no está activo, no hacen nada.
+        this._shadow.addEventListener('pointerdown', (e) => this._f12Presion(e), true);
+        this._shadow.addEventListener('dragstart', (e) => this._f12Inicio(e));
+        this._shadow.addEventListener('dragend', () => this._f12Fin());
+    }
+
+    // Fila de datos (tr del tbody principal) desde donde empezó el evento, o null si no se puede arrastrar desde ahí.
+    _f12FilaDe(e)
+    {
+        let o = (e.composedPath ? e.composedPath()[0] : e.target);
+        if (o && o.nodeType === 3) o = o.parentElement;
+        if (!o || o.nodeType !== 1) return null;
+        if (o.closest('input, textarea, select, button, [contenteditable=""], [contenteditable="true"], .et-sel-col')) return null;
+        const tb = this._f1TBodyPrincipal?.();
+        if (!tb) return null;
+        let tr = o.closest('tr');
+        while (tr && tr.parentElement !== tb) tr = tr.parentElement?.closest('tr') ?? null;   // tablas anidadas en plantillas
+        if (!tr || tr._f6Grupo || tr.classList.contains('et-spacer')) return null;
+        return (this._getRowIndex(tr) >= 0 ? tr : null);
+    }
+
+    _f12Presion(e)
+    {
+        if (e.button !== 0 || !this._f12Activo()) return;
+        const tr = this._f12FilaDe(e);
+        if (!tr || tr.hasAttribute('draggable')) return;
+        this._f12Soltar();
+        tr.setAttribute('draggable', 'true');
+        this._f12Tr = tr;
+        // El botón puede soltarse fuera de la tabla: se escucha en document una sola vez (no queda registrado).
+        document.addEventListener('pointerup', () => this._f12Soltar(), { capture: true, once: true });
+    }
+    _f12Soltar()
+    {
+        if (this._f12Arrastrando) return;   // durante un arrastre no llega pointerup; lo quita dragend
+        const tr = this._f12Tr;
+        this._f12Tr = null;
+        if (tr && !this.CanMoveRow) tr.removeAttribute('draggable');
+    }
+
+    _f12Inicio(e)
+    {
+        if (!this._f12Activo()) return;
+        const tr = this._f12FilaDe(e);
+        if (!tr) return;
+        const i = this._getRowIndex(tr);
+        const sel = (typeof this.getSelectedRows == 'function' ? this.getSelectedRows() : []);
+        let indices = (sel.includes(i) ? (this._f8FiltrarIdx ? this._f8FiltrarIdx(sel) : sel.slice()) : [i]);
+        if (!indices.includes(i)) indices = [i];
+        const rows = indices.map(k => this.DataArray[k]);
+        const dt = e.dataTransfer ?? null;
+        try { dt?.setData('application/x-edit-table-rows', JSON.stringify(indices)); } catch (x) { }
+        const ev = new CustomEvent('rowdragstart', { detail: { rows, indices, dataTransfer: dt, originalEvent: e }, bubbles: true, composed: true, cancelable: true });
+        let ok = true;
+        try { ok = this.dispatchEvent(ev); }
+        catch (x) { console.error('EditTable rowdragstart', x); }
+        if (!ok)
+        {
+            e.preventDefault();
+            this._f12Fin();
+            return;
+        }
+        // Marca las filas arrastradas que estén pintadas (con filas virtuales puede haber seleccionadas fuera de vista).
+        const tb = this._f1TBodyPrincipal?.();
+        const set = new Set(indices);
+        this._f12Arrastrando = [];
+        if (tb) for (const r of tb.rows) { if (!r._f6Grupo && !r.classList.contains('et-spacer') && set.has(this._getRowIndex(r))) { r.classList.add('et-row-dragsrc'); this._f12Arrastrando.push(r); } }
+    }
+    _f12Fin()
+    {
+        const marcadas = this._f12Arrastrando;
+        this._f12Arrastrando = null;
+        if (marcadas) marcadas.forEach(r => r.classList.remove('et-row-dragsrc'));
+        this._f12Soltar();
+    }
+    // ===== F12: fin
 }
 
 customElements.define('edit-table', EditTable);
