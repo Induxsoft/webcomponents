@@ -107,7 +107,7 @@
             { command: 'table.find', label: 'Buscar', icon: 'buscar', keytip: 'FD' },
             { command: 'demo.reemplazar', label: 'Reemplazar', icon: 'reemplazar', shortcut: 'Ctrl+L', keytip: 'R' },
             { type: 'menu', label: 'Seleccionar', icon: 'seleccionar-todo', keytip: 'SL', items: [
-              { command: 'table.selectAll', label: 'Seleccionar todo', icon: 'seleccionar-todo', shortcut: 'Ctrl+E' },
+              { command: 'table.selectAll', label: 'Seleccionar todo', icon: 'seleccionar-todo', shortcut: 'Ctrl+A' },
               { command: 'table.clearSelection', label: 'Quitar selección' }] }] }
         ] },
         { id: 'insertar', label: 'Insertar', keytip: 'B', groups: [
