@@ -10,7 +10,7 @@
 (function ()
 {
     'use strict';
-    var VERSION = '1.0.1';
+    var VERSION = '1.0.2';
     var CONTRACT = '1.0';
     if (typeof window === 'undefined') return;
     var w = window, d = document;
@@ -417,6 +417,12 @@
                 e.stopPropagation();
                 commands.run(b.command, b.arg, { source: 'shortcut' });
                 return;
+            }
+            // Ctrl+A sin campo de texto ni tabla con el foco: en una app de escritorio no se selecciona toda la interfaz.
+            if (combo === 'Ctrl+A' && !typing)
+            {
+                var fa = d.activeElement;
+                if (!(fa && (fa.tagName === 'EDIT-TABLE' || (fa.closest && fa.closest('edit-table'))))) e.preventDefault();
             }
         }
         d.addEventListener('keydown', onKeyDown, true);   // captura: edit-table detiene la propagación de Ctrl+letra

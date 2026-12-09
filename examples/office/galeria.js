@@ -225,7 +225,7 @@
       'edit.redo': { label: 'Rehacer', icon: 'rehacer', shortcut: 'Ctrl+Y', run: demo('Rehacer'), enabled: () => false },
       'edit.cut': { label: 'Cortar', icon: 'cortar', run: demo('Cortar'), enabled: () => false },
       'app.help': { label: 'Ayuda', icon: 'ayuda', shortcut: 'F1', run: () => app.alert('La ayuda de la app va aquí.') },
-      'demo.search': { label: 'Buscar', run: (t) => log('Buscar en la app: ' + (t || '')) },
+      'demo.search': { label: 'Buscar', run: (t) => { if (t) log('Buscar en la app: ' + t); } },
       'demo.cuenta': { label: 'Usuario Demo', run: () => app.backstage && app.backstage.open('cuenta') },
       'demo.abrir': { run: (n) => { nuevoDoc(n === 2 ? 'Emitidos octubre 2026' : 'Recibidos noviembre 2026'); app.backstage && app.backstage.close(); } },
       'demo.portapapeles': { label: 'Pegado especial', run: demo('Pegado especial') },

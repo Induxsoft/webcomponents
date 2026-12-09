@@ -76,6 +76,7 @@ await appdesk.apps.install({ app_id: 'induxsoft.cfdiexplorer', manifest: '/manif
 ## 4. Lo que la biblioteca hace con AppDesk (y lo que no)
 
 - **Teclas:** AppDesk entrega a la página F1…F12, Ctrl+P, Ctrl+N, Ctrl+S, etc. (manual §5). La biblioteca los registra desde los `shortcut` de la definición. No uses Alt+F4, Alt+Inicio, Alt+← / Alt+→ (reservados): la biblioteca los ignora con un aviso en consola.
+- **Probado con pulsación real en AppDesk 3.0.12 / WebView2 158 (2026-12-09):** llegan a la página y el host no hace nada propio con Ctrl+N, Ctrl+G, Ctrl+P (no abre la impresión), Ctrl+S, Ctrl+F (no abre la búsqueda), Ctrl+C/V/Z/Y, F1, F3, F5 (no recarga), F6, F7, F10, F11 (no pone pantalla completa), Ctrl+F1, Ctrl+F4 (no cierra la ventana), Ctrl+Tab, Ctrl+Mayús+Tab, Ctrl+/, Ctrl++ / Ctrl+- / Ctrl+0 (no hacen zoom), Alt, Alt+letra y Mayús+F10. Ctrl+A fuera de un campo o tabla ya no selecciona toda la interfaz (1.0.2).
 - **Cerrar con cambios sin guardar:** con `documents.guardOnClose: true`, la biblioteca escucha `windows.closing` y pregunta «Guardar / No guardar / Cancelar»; «Guardar» ejecuta tu comando `file.save`.
 - **Avisos:** `app.statusbar.message(texto, { notify: true })` usa además `appdesk.notify` (notificación de Windows).
 - **Ventanas:** para un diálogo en ventana propia de Windows usa `appdesk.windows.open(url, { modal: true })` (manual §5.1); los diálogos de la biblioteca (`app.dialog`) viven dentro de la página.

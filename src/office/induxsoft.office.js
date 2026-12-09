@@ -12,7 +12,7 @@
 (function ()
 {
     'use strict';
-    var VERSION = '1.0.1';
+    var VERSION = '1.0.2';
     var CONTRACT = '1.0';
     if (typeof window === 'undefined') return;
     var w = window, d = document;
@@ -419,6 +419,12 @@
                 e.stopPropagation();
                 commands.run(b.command, b.arg, { source: 'shortcut' });
                 return;
+            }
+            // Ctrl+A sin campo de texto ni tabla con el foco: en una app de escritorio no se selecciona toda la interfaz.
+            if (combo === 'Ctrl+A' && !typing)
+            {
+                var fa = d.activeElement;
+                if (!(fa && (fa.tagName === 'EDIT-TABLE' || (fa.closest && fa.closest('edit-table'))))) e.preventDefault();
             }
         }
         d.addEventListener('keydown', onKeyDown, true);   // captura: edit-table detiene la propagación de Ctrl+letra
@@ -5103,6 +5109,19 @@
             app.contextMenu(donde, limpiar(items));
         }
         d.addEventListener('contextmenu', onContextMenu);
+        // Mayús+F10 con el foco en la tabla: edit-table consume la tecla y el navegador no genera contextmenu.
+        function onShiftF10(e)
+        {
+            if (!vivo || e.key !== 'F10' || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+            var t = activa;
+            if (!t || !elegible(t) || t.Editing === true) return;
+            var path = e.composedPath ? e.composedPath() : [e.target];
+            if (path.indexOf(t) < 0) return;
+            e.preventDefault(); e.stopPropagation();
+            t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true, clientX: 0, clientY: 0 }));
+        }
+        w.addEventListener('keydown', onShiftF10, true);
+        api.cleanup.push(function () { w.removeEventListener('keydown', onShiftF10, true); });
 
         // ------------------------------------------------------------------ barra de estado: 'table-summary'
         var nfCache = {};

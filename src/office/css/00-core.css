@@ -129,6 +129,9 @@ body.ox-host { overflow: hidden; }
 .ox-app button, .ox-menu button { cursor: default; }
 .ox-app [hidden], .ox-overlay-host [hidden] { display: none !important; }
 .ox-top { min-width: 0; }
+/* El marco de la app (título, cinta, barra de estado) no se selecciona como texto, como en Office. */
+.ox-top, .ox-status-host { -webkit-user-select: none; user-select: none; }
+.ox-top input, .ox-top textarea { -webkit-user-select: text; user-select: text; }
 .ox-main { min-height: 0; min-width: 0; display: flex; }
 .ox-status-host { min-width: 0; }
 .ox-overlay-host { position: fixed; inset: 0; pointer-events: none; z-index: 1000; font-family: var(--ox-font); font-size: var(--ox-font-size); color: var(--ox-text); }
