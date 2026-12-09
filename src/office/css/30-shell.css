@@ -177,9 +177,10 @@ html.ox-resizing-v, html.ox-resizing-v * { cursor: row-resize !important; user-s
 /* ---------- Archivo (backstage) ---------- */
 .ox-backstage {
   position: absolute; inset: 0; z-index: 900; display: flex; background: var(--ox-surface); color: var(--ox-text);
-  animation: ox-bs-in .16s ease-out;
 }
-@keyframes ox-bs-in { from { opacity: 0; transform: translateX(-12px); } }
+/* El fondo de Archivo es opaco desde el primer cuadro (la cinta no se ve detrás); solo el contenido se desliza. */
+.ox-backstage > * { animation: ox-bs-in .16s ease-out; }
+@keyframes ox-bs-in { from { transform: translateX(-12px); } }
 .ox-bs-nav {
   width: 232px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; overflow-y: auto;
   background: var(--ox-bg); border-right: 1px solid var(--ox-stroke);

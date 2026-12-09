@@ -12,7 +12,7 @@
 (function ()
 {
     'use strict';
-    var VERSION = '1.0.0';
+    var VERSION = '1.0.1';
     var CONTRACT = '1.0';
     if (typeof window === 'undefined') return;
     var w = window, d = document;
@@ -3533,6 +3533,9 @@
                 }, true);
 
                 api.closeAllPopups();
+                // Los modales siempre por encima de cualquier no modal (aunque el no modal se haya traído al frente).
+                zTop += 1;
+                (backdrop || el).style.zIndex = String(modal ? 100000 + zTop : zTop);
                 api.regions.overlay.append(backdrop || el);
                 if (!modal)
                 {
@@ -4044,7 +4047,7 @@
         function renderInfo(el, it, pg)
         {
             el.append(pageTitle(pg.title || it.label || 'Información'));
-            if (isFn(pg.render)) { var box = h('div', { class: 'ox-bs-card' }); el.append(box); pg.render(box, api.ctx()); return; }
+            if (isFn(pg.render)) { var box = h('div', { class: 'ox-bs-card' }); el.append(box); pg.render(box, api.ctx()); dedupTitle(el.querySelector('.ox-bs-title'), box); return; }
             var dc = activeDoc;
             el.append(h('div', { class: 'ox-bs-card ox-bs-facts' },
                 fact('Aplicación', appTitle()),
@@ -4093,10 +4096,20 @@
         function renderCustom(el, it, pg)
         {
             var t = pg.title !== undefined ? pg.title : it.label;
-            if (t) el.append(pageTitle(t));
+            var ttl = t ? pageTitle(t) : null;
+            if (ttl) el.append(ttl);
             var box = h('div', { class: 'ox-bs-custom' });
             el.append(box);
             if (isFn(pg.render)) pg.render(box, api.ctx());
+            dedupTitle(ttl, box);
+        }
+        // Si la página de la app ya trae su propio título igual (h1/h2 al principio), no se repite el nuestro.
+        function dedupTitle(ttl, box)
+        {
+            if (!ttl || !box) return;
+            var first = box.firstElementChild;
+            while (first && !/^H[12]$/.test(first.tagName) && !first.textContent.trim()) first = first.nextElementSibling;
+            if (first && /^H[12]$/.test(first.tagName) && first.textContent.trim().toLowerCase() === ttl.textContent.trim().toLowerCase()) ttl.remove();
         }
         var bsPageCleanup = [];
         function selectPage(id)
