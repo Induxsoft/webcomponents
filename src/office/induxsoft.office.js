@@ -12,7 +12,7 @@
 (function ()
 {
     'use strict';
-    var VERSION = '1.0.2';
+    var VERSION = '1.0.3';
     var CONTRACT = '1.0';
     if (typeof window === 'undefined') return;
     var w = window, d = document;
@@ -2334,9 +2334,10 @@
             if (!f || !el.isConnected || KT.open) return;
             var o = f() || {};
             if (!o.title && !o.description) return;
-            tipEl.replaceChildren(
-                h('div', { class: 'ox-tooltip-title' }, o.title || '', o.shortcut ? h('span', { class: 'ox-tooltip-sc' }, ' (' + o.shortcut + ')') : null),
-                o.description ? h('div', { class: 'ox-tooltip-desc' }, o.description) : null);
+            // replaceChildren convierte null en el texto «null»: solo se pasan nodos.
+            var partes = [h('div', { class: 'ox-tooltip-title' }, o.title || '', o.shortcut ? h('span', { class: 'ox-tooltip-sc' }, ' (' + o.shortcut + ')') : null)];
+            if (o.description) partes.push(h('div', { class: 'ox-tooltip-desc' }, o.description));
+            tipEl.replaceChildren.apply(tipEl, partes);
             tipEl.hidden = false;
             var inRibbon = card.contains(el) && !el.closest('.ox-rgroup-flyout');
             api.place(tipEl, inRibbon && !popped ? { getBoundingClientRect: function () { var r = el.getBoundingClientRect(), rc = card.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: rc.bottom + 2, width: r.width, height: 0 }; } } : el,
