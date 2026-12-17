@@ -37,13 +37,38 @@ const PRODUCTOS = [
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css' };
 
 const busquedas = [];
+
+// Documento del motor (read de una venta): renglones con la referencia producto como objeto.
+const RENGLONES_MOTOR = [
+  { sys_pk: 11, sys_guid: 'a'.repeat(32), producto: { sys_pk: 1, codigo: 'P001', descripcion: 'Martillo de uña 16 oz', precio1: 120.5, peso: 0.5 }, cantidad: 2, precio: 120.5, importe: 241 },
+  { sys_pk: 12, sys_guid: 'b'.repeat(32), producto: { sys_pk: 3, codigo: 'TOR-14', descripcion: 'Tornillo hexagonal 1/4', precio1: 2.15, peso: 1.5 }, cantidad: 10, precio: 2.15, importe: 21.5 },
+];
+const attr = (s) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+const PAGINA_ANIDADA = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<script src="/src/js/induxsoft.controls.js"></script><script src="/src/js/induxsoft.controls.editable.js"></script>
+<style>edit-table{display:block;width:100%;min-height:8rem}</style></head><body>
+<form id="venta" method="post" action="/demo/guardar">
+<input name="folio" value="V2-000020">
+<edit-table id="renglones" name="renglones" shadow-mode="open" data-form-format="dotted" data-form-fields="producto.codigo,cantidad,precio"
+  data="${attr(JSON.stringify(RENGLONES_MOTOR))}">
+<edit-thead><edit-tr>
+<edit-th field="producto.codigo" type="Lookup" width="9rem" data-source="/demo/productos-ref?q=@search" data-key="codigo" data-text="descripcion"
+  data-fill="producto.sys_pk:sys_pk,producto.descripcion:descripcion,producto.peso:peso,precio:precio1">Producto</edit-th>
+<edit-th field="producto.descripcion" type="NoEditable">Descripción</edit-th>
+<edit-th field="cantidad" type="Number" default="1">Cantidad</edit-th>
+<edit-th field="precio" type="Number">Precio</edit-th>
+<edit-th field="importe" type="Number" formula="round(cantidad * precio, 2)" summary="sum">Importe</edit-th>
+<edit-th field="calc.peso" type="Number" formula="cantidad * producto.peso">Peso</edit-th>
+</edit-tr></edit-thead></edit-table>
+<button type="submit">Guardar</button></form></body></html>`;
 let envios = [];
 
-async function nuevaPagina(browser)
+async function nuevaPagina(browser, { forzarAbierto = true } = {})
 {
   const page = await browser.newPage();
   // Solo pruebas: shadow DOM abierto para leer celdas (igual que tests/lib/navegador.js del banco).
-  await page.evaluateOnNewDocument(() => {
+  // Con forzarAbierto=false se usa el atributo shadow-mode="open" de la página.
+  if (forzarAbierto) await page.evaluateOnNewDocument(() => {
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init) { return orig.call(this, Object.assign({}, init, { mode: 'open' })); };
   });
@@ -63,6 +88,16 @@ async function nuevaPagina(browser)
       envios.push({ method: req.method(), body: req.postData() || '' });
       return req.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><p>guardado</p>' });
     }
+    if (u.pathname === '/demo/productos-ref')
+    {
+      // Registros como los de buscar-producto del motor (con sys_pk y peso).
+      const q = (u.searchParams.get('q') || '').toLowerCase();
+      busquedas.push(q);
+      const r = PRODUCTOS.map((p, i) => ({ sys_pk: i + 1, codigo: p.codigo, descripcion: p.descripcion, precio1: p.precio1, peso: (i + 1) / 2 }))
+        .filter(p => p.codigo.toLowerCase().includes(q) || p.descripcion.toLowerCase().includes(q));
+      return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(r) });
+    }
+    if (u.pathname === '/demo/anidado.html') return req.respond({ status: 200, contentType: TIPOS['.html'], body: PAGINA_ANIDADA });
     if (u.pathname === '/demo/solo-editable.html')
     {
       // La misma tabla sin induxsoft.controls.js: el Lookup resuelve sin lista (coincidencia exacta o única).
@@ -149,13 +184,177 @@ try
     await prueba('Formula: rechaza código (sin eval) y no lee propiedades heredadas', async () => {
       const r = await page.evaluate(() => {
         const err = (s) => { try { EditTable.Formula.compile(s); return 'aceptada'; } catch (e) { return 'error'; } };
-        return [err('alert(1)'), err('a;b'), err('a.b'), err('a[0]'), err('"x"'), err('a=1'), err('(1+2'), err('1 2'), err('`x`'),
+        return [err('alert(1)'), err('a;b'), err('a.'), err('a[0]'), err('"x"'), err('a=1'), err('(1+2'), err('1 2'), err('`x`'),
           err('constructor.constructor("x")()'), err('round(1,'),
           EditTable.Formula.evaluate('constructor + __proto__ + toString', {}), window.__pwn === undefined];
       });
       igual(r, ['error', 'error', 'error', 'error', 'error', 'error', 'error', 'error', 'error', 'error', 'error', 0, true]);
     });
+    await prueba('Formula: identificadores con ruta (producto.precio1) y sin heredadas en la ruta', async () => {
+      const r = await page.evaluate(() => {
+        const F = EditTable.Formula, f = { cantidad: 2, producto: { precio1: '10.5', Peso: 3 }, x: null };
+        const err = (s) => { try { F.compile(s); return 'aceptada'; } catch (e) { return 'error'; } };
+        return [F.evaluate('cantidad * producto.precio1', f), F.evaluate('PRODUCTO.peso + 1', f), F.evaluate('x.y + producto.nada', f),
+          F.evaluate('producto.constructor + __proto__.x + producto.__proto__', f), F.compile('round(cantidad*producto.precio1, 2)').fields,
+          err('a.b'), err('a.b.c'), err('.a'), err('a..b'), err('a.5'), err('a.b(1)')];
+      });
+      igual(r, [21, 4, 0, 0, ['cantidad', 'producto.precio1'], 'aceptada', 'aceptada', 'error', 'error', 'error', 'error']);
+    });
     await page.close();
+  }
+
+  // ---------- shadow-mode
+  await prueba('shadow-mode: cerrado por omisión, abierto con shadow-mode="open"', async () => {
+    const pg = await nuevaPagina(browser, { forzarAbierto: false });
+    await pg.goto('http://wc.test/src/demo-declarativo.html');
+    await esperar(pg, () => document.getElementById('renglones')?._f1Inicializada === true);
+    const r = await pg.evaluate(() => new Promise(res => {
+      const a = document.getElementById('renglones').shadowRoot;
+      const t = document.createElement('edit-table');
+      t.setAttribute('shadow-mode', 'open');
+      t.innerHTML = '<edit-thead><edit-tr><edit-th field="a">A</edit-th></edit-tr></edit-thead>';
+      document.body.appendChild(t);
+      setTimeout(() => res([a === null, !!t.shadowRoot && t.shadowRoot.mode]), 50);
+    }));
+    igual(r, [true, 'open']);
+    await pg.close();
+  });
+
+  // ---------- documento del motor con referencias anidadas (producto como objeto)
+  {
+    const pa = await nuevaPagina(browser, { forzarAbierto: false });
+    await pa.goto('http://wc.test/demo/anidado.html');
+    await esperar(pa, () => document.getElementById('renglones')?._f1Inicializada === true);
+    await pa.evaluate(() => {
+      window.__ev = [];
+      document.getElementById('venta').addEventListener('rowchange', e => window.__ev.push({ index: e.detail.index, field: e.detail.field,
+        importe: e.detail.row?.importe, codigo: e.detail.row?.producto?.codigo, mismo: e.detail.row === e.target.DataArray[e.detail.index] }));
+    });
+    const ev = async (borrar = true) => pa.evaluate((b) => { const r = window.__ev.slice(); if (b) window.__ev.length = 0; return r; }, borrar);
+
+    await prueba('Rutas: carga renglones con producto como objeto y pinta producto.codigo y producto.descripcion', async () => {
+      igual([await celda(pa, 0, 0), await celda(pa, 0, 1), await celda(pa, 1, 0), await celda(pa, 1, 1)],
+        ['P001', 'Martillo de uña 16 oz', 'TOR-14', 'Tornillo hexagonal 1/4']);
+      const d = await datos(pa);
+      igual([d.length, d[0].calc, d[1].calc], [2, { peso: 1 }, { peso: 15 }], 'formula con ruta en el destino y en la expresión');
+    });
+
+    await prueba('Rutas: dotted con data-form-fields envía renglones.N.producto.codigo (sin perder la referencia)', async () => {
+      const m = Object.fromEntries(await formData(pa));
+      igual([m['renglones.0.producto.codigo'], m['renglones.0.cantidad'], m['renglones.0.precio'], m['renglones.1.producto.codigo'], m['renglones.1.cantidad']],
+        ['P001', '2', '120.5', 'TOR-14', '10']);
+      ok(!Object.keys(m).some(k => /^renglones\.\d+\.producto$/.test(k)), 'producto no va como JSON en texto');
+    });
+
+    await prueba('Rutas: navegar por las celdas sin cambiar nada no dispara rowchange ni cambia los datos', async () => {
+      const antes = await datos(pa);
+      await clicCelda(pa, 0, 0); await clicCelda(pa, 0, 2); await clicCelda(pa, 1, 3); await clicCelda(pa, 1, 1);
+      await pa.keyboard.press('ArrowUp'); await espera(80);
+      igual(await ev(), []);
+      igual(await datos(pa), antes);
+    });
+
+    await prueba('Rutas: editar cantidad recalcula las fórmulas y emite rowchange {index,row,field}', async () => {
+      await clicCelda(pa, 1, 2);
+      await teclear(pa, '4');
+      await pa.keyboard.press('Enter');
+      await esperar(pa, () => document.getElementById('renglones').DataArray[1]?.importe === 8.6);
+      await espera(50);
+      const e = await ev();
+      igual(e, [{ index: 1, field: 'cantidad', importe: 8.6, codigo: 'TOR-14', mismo: true }]);
+      igual((await datos(pa))[1].calc, { peso: 6 });
+      igual((await datos(pa))[1].producto, RENGLONES_MOTOR[1].producto, 'la referencia sigue entera');
+    });
+
+    await prueba('Rutas: Lookup cambia la referencia, llena rutas (data-fill) y deja el objeto solo con lo nuevo', async () => {
+      busquedas.length = 0;
+      await clicCelda(pa, 0, 0);
+      await teclear(pa, 'p002');
+      await pa.keyboard.press('Enter');
+      await esperar(pa, () => document.getElementById('renglones').DataArray[0]?.producto?.codigo === 'P002');
+      await espera(80);
+      const d = (await datos(pa))[0];
+      igual(d.producto, { sys_pk: 2, codigo: 'P002', descripcion: 'Desarmador plano 1/4"', peso: 1 }, 'sin precio1 ni datos del P001');
+      igual([d.precio, d.importe, d.calc, d.sys_pk], [45.9, 91.8, { peso: 2 }, 11]);
+      igual(await celda(pa, 0, 1), 'Desarmador plano 1/4"');
+      const e = await ev();
+      igual(e, [{ index: 0, field: 'producto.codigo', importe: 91.8, codigo: 'P002', mismo: true }], 'un solo rowchange por elección');
+    });
+
+    await prueba('Rutas: fila nueva con Lookup crea el objeto producto', async () => {
+      await clicCelda(pa, 1, 0);
+      await pa.keyboard.press('ArrowDown');
+      await espera(80);
+      await teclear(pa, 'tue-14');
+      await pa.keyboard.press('Enter');
+      await esperar(pa, () => document.getElementById('renglones').DataArray[2]?.producto?.codigo === 'TUE-14');
+      await espera(50);
+      const d = (await datos(pa))[2];
+      igual([d.producto, d.cantidad, d.precio, d.importe], [{ codigo: 'TUE-14', sys_pk: 5, descripcion: 'Tuerca hexagonal 1/4', peso: 2.5 }, '1', 0.95, 0.95]);
+      await ev();
+    });
+
+    await prueba('Rutas: guardar (POST dotted) lleva los 3 renglones con producto.codigo', async () => {
+      envios = [];
+      await Promise.all([pa.waitForNavigation(), pa.evaluate(() => document.getElementById('venta').requestSubmit())]);
+      igual(envios.length, 1);
+      const b = new URLSearchParams(envios[0].body);
+      igual([b.get('renglones.0.producto.codigo'), b.get('renglones.0.precio'), b.get('renglones.1.producto.codigo'), b.get('renglones.1.cantidad'),
+        b.get('renglones.2.producto.codigo'), b.has('renglones.3.producto.codigo'), b.has('renglones.0.importe')],
+        ['P002', '45.9', 'TOR-14', '4', 'TUE-14', false, false]);
+    });
+    await pa.close();
+  }
+
+  // ---------- rutas: json, dotted sin data-form-fields, editar-reenviar sin tocar, Lookup vacío
+  {
+    const pb = await nuevaPagina(browser, { forzarAbierto: false });
+    await pb.goto('http://wc.test/demo/anidado.html');
+    await esperar(pb, () => document.getElementById('renglones')?._f1Inicializada === true);
+
+    await prueba('Rutas: abrir y reenviar sin cambios conserva los renglones (el defecto de V12)', async () => {
+      envios = [];
+      await Promise.all([pb.waitForNavigation(), pb.evaluate(() => document.getElementById('venta').requestSubmit())]);
+      const b = new URLSearchParams(envios[0].body);
+      igual([b.get('renglones.0.producto.codigo'), b.get('renglones.1.producto.codigo'), b.get('renglones.1.precio')], ['P001', 'TOR-14', '2.15']);
+      await pb.goto('http://wc.test/demo/anidado.html');
+      await esperar(pb, () => document.getElementById('renglones')?._f1Inicializada === true);
+    });
+
+    await prueba('Rutas: dotted sin data-form-fields aplana objetos (renglones.0.producto.sys_pk)', async () => {
+      const m = await pb.evaluate(() => { const t = document.getElementById('renglones'); t.removeAttribute('data-form-fields');
+        return Object.fromEntries(new FormData(document.getElementById('venta'))); });
+      igual([m['renglones.0.producto.sys_pk'], m['renglones.0.producto.codigo'], m['renglones.0.calc.peso'], m['renglones.1.sys_guid'], 'renglones.0.producto' in m],
+        ['1', 'P001', '1', 'b'.repeat(32), false]);
+    });
+
+    await prueba('Rutas: json envía objetos anidados; data-form-fields con rutas arma el objeto', async () => {
+      const r = await pb.evaluate(() => { const t = document.getElementById('renglones'), f = document.getElementById('venta');
+        t.setAttribute('data-form-format', 'json');
+        const todo = JSON.parse(new FormData(f).get('renglones'));
+        t.setAttribute('data-form-fields', 'producto.codigo,cantidad');
+        const corto = JSON.parse(new FormData(f).get('renglones'));
+        return { p0: todo[0].producto, c0: todo[0].calc, corto }; });
+      igual(r, { p0: RENGLONES_MOTOR[0].producto, c0: { peso: 1 }, corto: [{ producto: { codigo: 'P001' }, cantidad: 2 }, { producto: { codigo: 'TOR-14' }, cantidad: 10 }] });
+    });
+
+    await prueba('Rutas: Lookup vaciado quita el renglón del envío (la referencia queda sin datos)', async () => {
+      await pb.evaluate(() => { const t = document.getElementById('renglones'); t.setAttribute('data-form-format', 'dotted');
+        t.setAttribute('data-form-fields', 'producto.codigo,cantidad,precio'); });
+      await clicCelda(pb, 1, 0);
+      await pb.keyboard.press('Delete');
+      await espera(50);
+      await pb.keyboard.press('Enter'); await espera(50);
+      // Si Delete no borró, se edita a vacío.
+      if ((await datos(pb))[1].producto?.codigo) { await pb.keyboard.press('Backspace'); await pb.keyboard.press('Enter'); }
+      await esperar(pb, () => (document.getElementById('renglones').DataArray[1]?.producto?.codigo ?? '') === '');
+      const d = (await datos(pb))[1];
+      igual(d.producto, { codigo: '' });
+      const m = Object.fromEntries(await formData(pb));
+      // El renglón conserva cantidad y precio: se envía sin código (el motor lo descarta, así se quita un renglón).
+      igual([m['renglones.1.producto.codigo'], m['renglones.0.producto.codigo']], ['', 'P001']);
+    });
+    await pb.close();
   }
 
   // ---------- captura completa en la página declarativa
