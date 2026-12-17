@@ -335,7 +335,7 @@ try
         t.setAttribute('data-form-fields', 'producto.codigo,cantidad');
         const corto = JSON.parse(new FormData(f).get('renglones'));
         return { p0: todo[0].producto, c0: todo[0].calc, corto }; });
-      igual(r, { p0: RENGLONES_MOTOR[0].producto, c0: { peso: 1 }, corto: [{ producto: { codigo: 'P001' }, cantidad: 2 }, { producto: { codigo: 'TOR-14' }, cantidad: 10 }] });
+      igual(r, { p0: RENGLONES_MOTOR[0].producto, c0: { peso: 1 }, corto: [{ sys_pk: 11, producto: { codigo: 'P001' }, cantidad: 2 }, { sys_pk: 12, producto: { codigo: 'TOR-14' }, cantidad: 10 }] });
     });
 
     await prueba('Rutas: Lookup vaciado quita el renglón del envío (la referencia queda sin datos)', async () => {
@@ -355,6 +355,72 @@ try
       igual([m['renglones.1.producto.codigo'], m['renglones.0.producto.codigo']], ['', 'P001']);
     });
     await pb.close();
+  }
+
+  // ---------- llave de la fila (sys_pk) aunque data-form-fields no la liste
+  {
+    const pk = await nuevaPagina(browser, { forzarAbierto: false });
+    await pk.goto('http://wc.test/demo/anidado.html');
+    await esperar(pk, () => document.getElementById('renglones')?._f1Inicializada === true);
+    // Fila nueva (sin sys_pk), capturada con el Lookup como lo haría el usuario.
+    await clicCelda(pk, 1, 0);
+    await pk.keyboard.press('ArrowDown');
+    await espera(80);
+    await teclear(pk, 'tue-14');
+    await pk.keyboard.press('Enter');
+    await esperar(pk, () => document.getElementById('renglones').DataArray[2]?.producto?.codigo === 'TUE-14');
+    await espera(50);
+
+    await prueba('Llave: POST dotted con data-form-fields sin sys_pk lleva renglones.N.sys_pk; la fila nueva no', async () => {
+      envios = [];
+      await Promise.all([pk.waitForNavigation(), pk.evaluate(() => document.getElementById('venta').requestSubmit())]);
+      igual(envios.length, 1);
+      const b = new URLSearchParams(envios[0].body);
+      igual([b.get('renglones.0.sys_pk'), b.get('renglones.1.sys_pk'), b.has('renglones.2.sys_pk'), b.get('renglones.2.producto.codigo'),
+        b.has('renglones.0.sys_guid'), b.has('renglones.0.producto.sys_pk')],
+        ['11', '12', false, 'TUE-14', false, false]);
+      await pk.goBack();
+      await esperar(pk, () => document.getElementById('renglones')?._f1Inicializada === true);
+    });
+
+    await pk.goto('http://wc.test/demo/anidado.html');
+    await esperar(pk, () => document.getElementById('renglones')?._f1Inicializada === true);
+    await clicCelda(pk, 1, 0);
+    await pk.keyboard.press('ArrowDown');
+    await espera(80);
+    await teclear(pk, 'p002');
+    await pk.keyboard.press('Enter');
+    await esperar(pk, () => document.getElementById('renglones').DataArray[2]?.producto?.codigo === 'P002');
+    await espera(50);
+
+    await prueba('Llave: POST json con data-form-fields sin sys_pk lleva sys_pk en cada renglón guardado; la fila nueva no', async () => {
+      await pk.evaluate(() => document.getElementById('renglones').setAttribute('data-form-format', 'json'));
+      envios = [];
+      await Promise.all([pk.waitForNavigation(), pk.evaluate(() => document.getElementById('venta').requestSubmit())]);
+      const r = JSON.parse(new URLSearchParams(envios[0].body).get('renglones'));
+      igual(r.map(x => [x.sys_pk, x.producto.codigo, 'sys_pk' in x]), [[11, 'P001', true], [12, 'TOR-14', true], [undefined, 'P002', false]]);
+      igual(Object.keys(r[0]), ['sys_pk', 'producto', 'cantidad', 'precio']);
+    });
+
+    await pk.goto('http://wc.test/demo/anidado.html');
+    await esperar(pk, () => document.getElementById('renglones')?._f1Inicializada === true);
+
+    await prueba('Llave: data-form-key="" la desactiva, data-form-key y key eligen otra; listada no se repite', async () => {
+      const r = await pk.evaluate(() => {
+        const t = document.getElementById('renglones'), f = document.getElementById('venta');
+        const fd = () => Object.fromEntries(new FormData(f));
+        const res = {};
+        t.setAttribute('data-form-key', ''); res.sin = 'renglones.0.sys_pk' in fd();
+        t.setAttribute('data-form-key', 'sys_guid'); const a = fd(); res.guid = [a['renglones.0.sys_guid'] === 'a'.repeat(32), 'renglones.0.sys_pk' in a];
+        t.removeAttribute('data-form-key'); t.setAttribute('key', 'producto.sys_pk'); const b = fd();
+        res.key = [b['renglones.1.producto.sys_pk'], 'renglones.1.sys_pk' in b];
+        t.removeAttribute('key'); t.setAttribute('data-form-fields', 'sys_pk,producto.codigo');
+        res.listada = new FormData(f).getAll('renglones.0.sys_pk');
+        t.removeAttribute('data-form-fields'); res.todos = fd()['renglones.1.sys_pk'];
+        return res; });
+      igual(r, { sin: false, guid: [true, false], key: ['3', false], listada: ['11'], todos: '12' });
+    });
+    await pk.close();
   }
 
   // ---------- captura completa en la página declarativa

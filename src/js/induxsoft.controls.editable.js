@@ -12508,7 +12508,7 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
     // Todo se activa por atributo y sin él no cambia nada:
     // - name en el host: la tabla participa en su <form> (form-associated, ElementInternals) con data-form-format
     //   "json" (por omisión: un campo con el JSON de las filas) o "dotted" (name.0.campo=…). data-form-fields limita los
-    //   campos. Las filas vacías (sin valores o solo con los default de sus columnas) no se envían. disabled (también
+    //   campos, pero la llave de la fila va siempre si la trae (data-form-key; def. el atributo key o sys_pk). Las filas vacías (sin valores o solo con los default de sus columnas) no se envían. disabled (también
     //   por un <fieldset disabled>) la deja de solo lectura y fuera del envío; readonly la deja de solo lectura y sí se
     //   envía (readonly se lee al cargar, como siempre); form.reset() regresa las filas con que se cargó. Si no hay filas, deja una vacía para empezar a capturar.
     // - edit-th type="Lookup" data-source="…@search…" data-key data-text data-search data-fill="destino:origen,…":
@@ -12953,6 +12953,14 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         if (this._dcDeshabilitada) return true;
         try { return this.matches(':disabled'); } catch (e) { return false; }
     }
+    /** Llave de la fila que se envía aunque no esté en data-form-fields: data-form-key (vacío la desactiva); si no,
+     *  el atributo key de la tabla (la llave de árbol/filas); si no, sys_pk. */
+    _dcLlave()
+    {
+        if (this.hasAttribute('data-form-key')) return String(this.getAttribute('data-form-key') ?? '').trim();
+        const k = String(this.getAttribute('key') ?? '').trim();
+        return (k !== '' ? k : 'sys_pk');
+    }
     _dcEsVacio(v) { return (v == null || (typeof v === 'string' && v.trim() === '')); }
     /** Filas que se envían: copias, sin las vacías, con las fórmulas al día y solo data-form-fields si se declaró. */
     _dcFilas()
@@ -12961,6 +12969,7 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         const defs = new Map();
         this.Columns.forEach(c => { if (c?.field != undefined && c.default != undefined && !defs.has(c.field)) defs.set(c.field, String(c.default)); });
         const formulas = new Set(this._dcFormulas.map(c => c.field));
+        const llave = (lista.length ? this._dcLlave() : '');
         const res = [];
         (this.DataArray ?? []).forEach(fila => {
             if (fila == null || typeof fila !== 'object') return;
@@ -12973,6 +12982,12 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
             if (lista.length)
             {
                 const p = {};
+                // DC: la llave de la fila viaja siempre (sin ella el servidor no identifica la fila y la reinserta).
+                if (llave && !lista.includes(llave))
+                {
+                    const kv = (Object.hasOwn(o, llave) ? o[llave] : EditTable._dcLeer(o, llave));
+                    if (!this._dcEsVacio(kv) && typeof kv !== 'object') EditTable._dcPoner(p, llave, kv);
+                }
                 lista.forEach(k => { if (Object.hasOwn(o, k)) p[k] = (o[k] ?? ''); else EditTable._dcPoner(p, k, EditTable._dcLeer(o, k) ?? ''); });
                 res.push(p);
             }
