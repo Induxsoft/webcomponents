@@ -909,7 +909,7 @@ class EditTable extends HTMLElement
     _dataArrayBackup = null;
     _sorTable=true;
     // F1: versión y funciones disponibles (R6). La lista se llena en las fases siguientes.
-    static version = "2.0.0-beta.6";   // integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
+    static version = "2.0.0-beta.7";   // captura declarativa (name, Lookup, formula, rutas, rowchange); integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
     static features = [];
 
     constructor()
