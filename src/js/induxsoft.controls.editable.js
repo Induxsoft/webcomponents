@@ -918,6 +918,8 @@ class EditTable extends HTMLElement
         // F1 (C11): si el documento ya cargó, ese DOMContentLoaded nunca llegaría; no se registra.
         if (!EditTable._f1DocumentoCargado())
             document.addEventListener('DOMContentLoaded', () => this.attributes = this.getAttributeNames());
+        // DC: form-associated (ElementInternals). Sin atributo name no envía nada al formulario.
+        try { this._dcInternals = (typeof this.attachInternals === 'function' ? this.attachInternals() : null); } catch (e) { this._dcInternals = null; }
     }
 
     // F1 (C8): atributos observados. Los de §2-§9 de la spec se observan desde ya; en F1 solo
@@ -1287,6 +1289,7 @@ class EditTable extends HTMLElement
             this._f5Iniciar?.();   // F5: virtual-rows (después de UpdateData y de la vista de tarjetas)
             this._f8bIniciar();   // F8b: variables --et-* en el CSSOM y theme/palette/striped/density
             this._impIniciar();   // Impresión: sin scroll ni recorte (regla en el CSSOM, no cambia el texto de los <style>)
+            this._dcIniciar();   // DC: formulario (name, data-form-format, reset, disabled) y fila vacía para capturar
         }
         this._f1Inicializada = true;
         // F1 (C11): si lo sacaron del documento antes de inicializarse, no deja nada activo.
@@ -1384,6 +1387,7 @@ class EditTable extends HTMLElement
         }
 
         this._processAtributesColumn(thead);
+        this._dcColumnas(thead);   // DC: columnas Lookup y formula (sin ellas no hace nada)
 
         if (this.DataArray && this.DataArray.length > 0 && thead.hasChildNodes() && !tbody.hasChildNodes())
         {
@@ -2793,6 +2797,7 @@ class EditTable extends HTMLElement
             
             if (this._getCurren().Events[this.EdiTable.Const.Events.FieldUpdated]!=undefined && !stopfire)
                 this._getCurren().Events[this.EdiTable.Const.Events.FieldUpdated](eventArgs);
+            this._dcTrasActualizar(row, field);   // DC: columnas formula y valor del formulario
         }
         this._f6AlActualizar(row, field, stopfire);   // F6: subtotales y filas nuevas en su grupo
         this._f8TrasActualizar?.(row, field, stopfire);   // F8a: reglas de la fila, caché de la búsqueda, errores y resaltado
@@ -3813,6 +3818,7 @@ class EditTable extends HTMLElement
     }
     _printRows=()=>
     {
+        this._dcCalcularTodo();   // DC: columnas formula con DataArray asignado desde fuera
         if (this._f5DebeVirtualizar?.()) return this._f5PrintRows();   // F5: con virtual-rows solo se dibuja lo visible
         const thead = this._table.querySelector('thead');
         const tbody = this._table.querySelector('tbody');
@@ -4201,7 +4207,7 @@ class EditTable extends HTMLElement
     showInputKey=(td, searchText='', autoselect=true)=>
     {
         let coldef = this.GetColumnDefOfTd(td);
-        if (coldef && coldef.inputkey) coldef.inputkey.searchText(searchText, autoselect);
+        if (coldef && coldef.inputkey) coldef.inputkey.searchText(searchText, autoselect, td);   // DC: td para las columnas Lookup
     }
     replaceSymbols={
         "'":"&apos;",
@@ -8644,6 +8650,7 @@ class EditTable extends HTMLElement
     }
     _f2Programar()
     {
+        this._dcProgramar();   // DC: valor del formulario (solo con name)
         this._f10Programar?.();   // F10: datachange (mismos puntos en que cambian los datos)
         if (!this._f2Pie) return;
         this._f2Sucio = true;
@@ -12494,6 +12501,438 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         this._f12Soltar();
     }
     // ===== F12: fin
+
+    // ===== DC: captura declarativa (formulario, columnas Lookup y formula) =====
+    // Todo se activa por atributo y sin él no cambia nada:
+    // - name en el host: la tabla participa en su <form> (form-associated, ElementInternals) con data-form-format
+    //   "json" (por omisión: un campo con el JSON de las filas) o "dotted" (name.0.campo=…). data-form-fields limita los
+    //   campos. Las filas vacías (sin valores o solo con los default de sus columnas) no se envían. disabled (también
+    //   por un <fieldset disabled>) la deja de solo lectura y fuera del envío; readonly la deja de solo lectura y sí se
+    //   envía (readonly se lee al cargar, como siempre); form.reset() regresa las filas con que se cargó. Si no hay filas, deja una vacía para empezar a capturar.
+    // - edit-th type="Lookup" data-source="…@search…" data-key data-text data-search data-fill="destino:origen,…":
+    //   búsqueda con un input-key interno (headless, anclado a la celda) si induxsoft.controls.js está cargado; si no,
+    //   la búsqueda exacta o de un solo resultado. Copia data-key al field y data-fill a otras columnas de la fila.
+    // - edit-th formula="cantidad*precio": columna calculada (aritmética, paréntesis, round, abs, min, max, floor, ceil;
+    //   sin eval). Es de solo lectura salvo readonly="false". Los totales siguen siendo summary="sum" (F2).
+    static formAssociated = true;
+    static { this.features.push('form', 'lookup', 'formula'); }
+
+    // ----- EditTable.Formula: inicio (motor puro, sin DOM)
+    static Formula = (() => {
+      const FN = {
+        round: (x, n = 0) => {
+          n = Math.trunc(n); if (!isFinite(x)) return x;
+          const s = x < 0 ? -1 : 1, r = Number(Math.round(Number(Math.abs(x) + 'e' + n)) + 'e' + (-n));
+          return s * r;
+        },
+        abs: Math.abs, floor: Math.floor, ceil: Math.ceil,
+        min: (...a) => Math.min(...a), max: (...a) => Math.max(...a)
+      };
+      const tokens = (src) => {
+        const t = [], re = /\s*(?:(\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|([A-Za-z_\u00C0-\u024F][\w\u00C0-\u024F]*)|(\S))/gy;
+        let m; re.lastIndex = 0;
+        const s = String(src ?? '');
+        while (re.lastIndex < s.length)
+        {
+          const ini = re.lastIndex;
+          if (!(m = re.exec(s))) break;
+          if (m[0].trim() === '') break;
+          if (m[1] !== undefined) t.push({ k: 'n', v: Number(m[0].trim()) });
+          else if (m[2] !== undefined) t.push({ k: 'id', v: m[2] });
+          else if ('+-*/%(),'.includes(m[3])) t.push({ k: m[3] });
+          else throw new Error(`carácter no permitido «${m[3]}» en la posición ${ini + m[0].indexOf(m[3])}`);
+        }
+        return t;
+      };
+      // Gramática: e := t (('+'|'-') t)* ; t := u (('*'|'/'|'%') u)* ; u := ('-'|'+') u | p ;
+      // p := número | campo | función '(' e (',' e)* ')' | '(' e ')'. Devuelve un árbol; eval lo recorre.
+      const parse = (src) => {
+        const t = tokens(src); let i = 0;
+        const ver = (k) => (t[i] && t[i].k === k);
+        const pedir = (k) => { if (!ver(k)) throw new Error(`se esperaba «${k}»`); i++; };
+        const e = () => { let a = tm(); while (ver('+') || ver('-')) { const o = t[i++].k; a = { o, a, b: tm() }; } return a; };
+        const tm = () => { let a = u(); while (ver('*') || ver('/') || ver('%')) { const o = t[i++].k; a = { o, a, b: u() }; } return a; };
+        const u = () => { if (ver('-')) { i++; return { o: 'neg', a: u() }; } if (ver('+')) { i++; return u(); } return p(); };
+        const p = () => {
+          const x = t[i];
+          if (!x) throw new Error('expresión incompleta');
+          if (x.k === 'n') { i++; return { n: x.v }; }
+          if (x.k === '(') { i++; const r = e(); pedir(')'); return r; }
+          if (x.k === 'id')
+          {
+            i++;
+            if (!ver('(')) return { f: x.v };
+            const nombre = x.v.toLowerCase();
+            if (!Object.hasOwn(FN, nombre)) throw new Error(`función desconocida «${x.v}»`);
+            i++; const args = [];
+            if (!ver(')')) { args.push(e()); while (ver(',')) { i++; args.push(e()); } }
+            pedir(')');
+            return { fn: nombre, args };
+          }
+          throw new Error(`símbolo inesperado «${x.k}»`);
+        };
+        const r = e();
+        if (i < t.length) throw new Error(`sobra «${t[i].k === 'id' || t[i].k === 'n' ? t[i].v : t[i].k}»`);
+        return r;
+      };
+      // Valor numérico de un campo: número, o texto con punto decimal (se quitan comas de miles, espacios y $).
+      const num = (v) => {
+        if (typeof v === 'number') return v;
+        if (typeof v === 'boolean') return v ? 1 : 0;
+        if (v == null) return 0;
+        const s = String(v).replace(/[\s$]/g, '').replace(/,/g, '');
+        if (s === '') return 0;
+        const n = Number(s);
+        return isFinite(n) ? n : 0;
+      };
+      const campo = (fila, f) => {
+        if (fila == null) return undefined;
+        if (Object.hasOwn(fila, f)) return fila[f];   // solo campos propios (nada de constructor ni __proto__)
+        const k = Object.keys(fila).find(x => x.toLowerCase() === f.toLowerCase());
+        return (k === undefined ? undefined : fila[k]);
+      };
+      const ev = (n, fila) => {
+        if ('n' in n) return n.n;
+        if ('f' in n) return num(campo(fila, n.f));
+        if ('fn' in n) return FN[n.fn](...n.args.map(a => ev(a, fila)));
+        const a = ev(n.a, fila);
+        switch (n.o)
+        {
+          case 'neg': return -a;
+          case '+': return a + ev(n.b, fila);
+          case '-': return a - ev(n.b, fila);
+          case '*': return a * ev(n.b, fila);
+          case '/': return a / ev(n.b, fila);
+          case '%': return a % ev(n.b, fila);
+        }
+        return NaN;
+      };
+      const campos = (n, s = new Set()) => {
+        if ('f' in n) s.add(n.f);
+        if (n.a) campos(n.a, s);
+        if (n.b) campos(n.b, s);
+        if (n.args) n.args.forEach(a => campos(a, s));
+        return s;
+      };
+      return {
+        functions: Object.keys(FN),
+        parse,
+        /** compile(src) → { fields: [...], eval(fila) → número o '' (no finito) }. Lanza Error si la sintaxis es inválida. */
+        compile(src)
+        {
+          const arbol = parse(src);
+          return {
+            source: String(src), fields: [...campos(arbol)],
+            eval: (fila) => { const r = ev(arbol, fila); return (typeof r === 'number' && isFinite(r)) ? Number(r.toPrecision(15)) : ''; }
+          };
+        },
+        evaluate(src, fila) { return this.compile(src).eval(fila); }
+      };
+    })();
+    // ----- EditTable.Formula: fin
+
+    _dcInternals = null;
+    _dcInfo = new Map();        // columna → { formula, lookup }
+    _dcFormulas = [];           // columnas con formula, en el orden declarado
+    _dcCalculando = false;
+    _dcProgramado = false;
+    _dcInicial = null;          // filas con que se cargó (form reset)
+    _dcForm = null;             // formulario con el listener de formdata
+    _dcDeshabilitada = false;
+
+    _dcCampo(o, k)
+    {
+        if (o == null || k == null) return undefined;
+        if (Object.hasOwn(o, k)) return o[k];
+        const x = Object.keys(o).find(y => y.toLowerCase() === String(k).toLowerCase());
+        return (x === undefined ? undefined : o[x]);
+    }
+    // Columnas: se leen los atributos crudos del th (type="Lookup" no está en Const.Columns.Types).
+    _dcColumnas(thead)
+    {
+        const ths = Array.from(thead?.querySelectorAll('th') ?? []);
+        ths.forEach((th, i) => {
+            const col = this.Columns[i];
+            if (!col) return;
+            const info = {};
+            const f = th.getAttribute('formula');
+            if (f != null && f.trim() !== '' && col.field != undefined)
+            {
+                try { info.formula = EditTable.Formula.compile(f); }
+                catch (e) { console.error(`[edit-table] formula inválida en la columna "${col.field}": ${e.message}`); }
+                if (info.formula && col.readonly == undefined) col.readonly = 'true';
+            }
+            if (String(th.getAttribute('type') ?? '').trim().toLowerCase() === 'lookup' && col.field != undefined)
+            {
+                col.type = this.EdiTable.Const.Columns.Types.Text;
+                col.lookup = 'true';
+                if (col.button == undefined) col.button = 'true';
+                const key = (th.getAttribute('data-key') ?? col.field);
+                info.lookup = {
+                    th: th, key,
+                    fill: String(th.getAttribute('data-fill') ?? '').split(',').map(x => x.trim()).filter(Boolean)
+                        .map(x => { const j = x.indexOf(':'); return (j < 0 ? [x, x] : [x.slice(0, j).trim(), x.slice(j + 1).trim()]); })
+                        .filter(([d, o]) => d && o),
+                    ik: null
+                };
+                const yo = this;
+                Object.defineProperty(col, 'inputkey', { configurable: true, writable: true, enumerable: false,
+                    value: { lookup: true, searchText(texto, autoselect = true, td = null) { return yo._dcBuscar(col, texto, autoselect, td); } } });
+            }
+            if (info.formula || info.lookup) this._dcInfo.set(col, info);
+        });
+        this._dcFormulas = this.Columns.filter(c => this._dcInfo.get(c)?.formula);
+        this._dcCalcularTodo();
+    }
+    // Recalcula las fórmulas de todas las filas sin eventos (carga y DataArray asignado desde fuera).
+    _dcCalcularTodo()
+    {
+        if (!this._dcFormulas?.length || !Array.isArray(this.DataArray)) return;
+        this.DataArray.forEach(fila => {
+            if (fila == null || typeof fila !== 'object') return;
+            this._dcFormulas.forEach(c => { fila[c.field] = this._dcInfo.get(c).formula.eval(fila); });
+        });
+    }
+    _dcTrasActualizar(row, field)
+    {
+        if (this._dcFormulas.length && !this._dcCalculando)
+        {
+            this._dcCalculando = true;
+            try { this._dcRecalcularFila(row); }
+            finally { this._dcCalculando = false; }
+        }
+        this._dcProgramar();
+    }
+    _dcRecalcularFila(row)
+    {
+        const fila = this.DataArray[row];
+        if (!fila) return;
+        this._dcFormulas.forEach(c => {
+            const v = this._dcInfo.get(c).formula.eval(fila);
+            if (String(fila[c.field] ?? '') === String(v)) return;
+            this.UpdateDataMember(row, c.field, v);
+            this._dcPintar(row, c.field);
+        });
+    }
+    // Vuelve a pintar las celdas de un campo de la fila (la celda activa conserva el selector).
+    _dcPintar(row, field)
+    {
+        const tr = (this._f5Activo ? this._f5TrDibujado?.(row) : this.GetTrByIndex(row));
+        if (!tr) return;
+        const tds = tr.querySelectorAll('td:not(.et-sel-col)');
+        this.Columns.forEach((col, i) => {
+            if (!col || col.field !== field || !tds[i] || col.template) return;
+            const td = tds[i], v = (this.DataArray[row]?.[field] ?? '');
+            const sel = this.EdiTable.GetSelector();
+            if (sel && td.contains(sel)) sel.textContent = String(v);
+            else if (!td.querySelector('#__table_input')) this.SetTdValue(td, v, true, col);
+        });
+    }
+
+    // ---------- Lookup
+    async _dcBuscar(col, texto, autoselect, td)
+    {
+        const info = this._dcInfo.get(col)?.lookup;
+        if (!info) return null;
+        td = td ?? this.CurrentTd();
+        const row = (td ? this.RowIndexOfTd(td) : this.CurrentRowIndex());
+        if (row < 0) return null;
+        texto = String(texto ?? '').trim();
+        const actual = String(this.DataArray[row]?.[col.field] ?? '');
+        // Confirmar sin cambiar el texto no vuelve a buscar (no pisa lo que el usuario cambió en las columnas de data-fill).
+        if (autoselect && texto === actual) { this._dcPintar(row, col.field); return null; }
+        if (autoselect && texto === '') { this.UpdateDataMember(row, col.field, ''); this._dcPintar(row, col.field); return null; }
+        let reg = null;
+        try { reg = await this._dcElegir(info, texto, autoselect, td); }
+        catch (e) { console.warn('[edit-table] Lookup: ' + (e?.message ?? e)); reg = null; }
+        if (reg && typeof reg === 'object')
+        {
+            this._f6Confirmando = true;
+            this.UpdateDataMember(row, col.field, this._dcCampo(reg, info.key) ?? '');
+            info.fill.forEach(([destino, origen]) => { this._f6Confirmando = true; this.UpdateDataMember(row, destino, this._dcCampo(reg, origen) ?? ''); });
+            const campos = new Set([col.field, ...info.fill.map(x => x[0])]);
+            campos.forEach(f => this._dcPintar(row, f));
+        }
+        else this._dcPintar(row, col.field);
+        return reg;
+    }
+    _dcElegir(info, texto, autoselect, td)
+    {
+        const IK = (typeof customElements !== 'undefined' ? customElements.get('input-key') : null);
+        if (IK && typeof IK.prototype.pick === 'function')
+        {
+            const ik = this._dcInputKey(info);
+            return ik.pick(texto, { anchor: (td && td.isConnected ? td : this), autoselect: !!(autoselect && texto !== '') });
+        }
+        return this._dcBuscarSinInputKey(info, texto, autoselect);
+    }
+    _dcInputKey(info)
+    {
+        if (info.ik && info.ik.isConnected) return info.ik;
+        const th = info.th, ik = document.createElement('input-key');
+        ik.setAttribute('headless', 'true');
+        ik.setAttribute('popup', 'anchored');
+        ik.setAttribute('hidden-input', 'false');
+        ik.setAttribute('data-key', info.key);
+        ik.setAttribute('data-search', th.getAttribute('data-search') ?? info.key);
+        ik.setAttribute('autoselect', th.getAttribute('autoselect') ?? 'exact');
+        ['data-source', 'data-source-array', 'data-text', 'columns', 'colcaptions', 'search-case', 'request-timeout', 'strict',
+         'box-title-text', 'box-placeholder-text', 'box-nodata-text', 'theme', 'palette', 'density', 'texts']
+            .forEach(a => { if (th.hasAttribute(a)) ik.setAttribute(a, th.getAttribute(a)); });
+        this._shadow.appendChild(ik);
+        info.ik = ik;
+        return ik;
+    }
+    // Sin induxsoft.controls.js: solo la coincidencia exacta (data-key o data-search) o el único resultado.
+    async _dcBuscarSinInputKey(info, texto, autoselect)
+    {
+        if (!autoselect || texto === '') { console.warn('[edit-table] Lookup: para elegir de una lista carga induxsoft.controls.js (input-key)'); return null; }
+        const th = info.th, buscar = (th.getAttribute('data-search') ?? info.key);
+        const conservar = String(th.getAttribute('search-case') ?? '').trim().toLowerCase() === 'keep';
+        const q = (conservar ? texto : texto.toLowerCase());
+        let lista = null;
+        const url = th.getAttribute('data-source');
+        if (url && url.trim() !== '')
+        {
+            const r = await fetch(url.replace('@search', () => encodeURIComponent(q)), { method: 'GET' });
+            if (!r.ok) throw new Error('el servicio respondió ' + r.status);
+            const j = await r.json();
+            lista = (Array.isArray(j) ? j : (Array.isArray(j?.data) ? j.data : (Array.isArray(j?.rows) ? j.rows : [])));
+        }
+        else
+        {
+            try { lista = JSON.parse(th.getAttribute('data-source-array') ?? '[]'); } catch (e) { lista = []; }
+            const ql = texto.toLowerCase();
+            lista = lista.filter(o => [buscar, info.key, th.getAttribute('data-text')].some(f => f && String(this._dcCampo(o, f) ?? '').toLowerCase().includes(ql)));
+        }
+        const tl = texto.toLowerCase();
+        const exactos = lista.filter(o => [info.key, buscar].some(f => String(this._dcCampo(o, f) ?? '').toLowerCase() === tl));
+        if (exactos.length === 1) return exactos[0];
+        if (lista.length === 1) return lista[0];
+        return null;
+    }
+
+    // ---------- formulario
+    _dcNombre() { const n = this.getAttribute('name'); return (n != null && n.trim() !== '' ? n.trim() : null); }
+    _dcFormato() { return (String(this.getAttribute('data-form-format') ?? 'json').trim().toLowerCase() === 'dotted' ? 'dotted' : 'json'); }
+    _dcIniciar()
+    {
+        if (!this._dcNombre()) return;
+        this._dcInicial = JSON.parse(JSON.stringify(this.DataArray ?? []));
+        if (this._dcDeshabilitada) this.ReadOnly = true;
+        // Sin filas no hay dónde empezar a capturar: una fila vacía (no se envía).
+        if (!this.ReadOnly && this.AutoAddRow && (this.DataArray?.length ?? 0) === 0 && this.Columns.length && !this.ShowAsTree)
+            this.InsertRow(undefined, true);
+        this._dcEscucharForm();
+        this._dcActualizarValor();
+    }
+    _dcEscucharForm()
+    {
+        const f = this._dcInternals?.form ?? null;
+        if (f === this._dcForm) return;
+        if (this._dcForm) this._dcForm.removeEventListener('formdata', this._dcAlFormData);
+        this._dcForm = f;
+        if (f) f.addEventListener('formdata', this._dcAlFormData);
+    }
+    // El valor de ElementInternals se toma antes de formdata; aquí se reemplaza por el de este momento por si
+    // DataArray cambió sin pasar por la tabla (p. ej. DataArray[i] = {...} sin _printRows).
+    _dcAlFormData = (e) =>
+    {
+        const nombre = this._dcNombre();
+        if (!nombre || !this._f1Inicializada || this._dcEstaDeshabilitada() || !e.formData) return;
+        const fd = e.formData;
+        if (this._dcFormato() === 'dotted')
+        {
+            const pref = nombre + '.';
+            [...new Set([...fd.keys()].filter(k => k.startsWith(pref)))].forEach(k => fd.delete(k));
+            this._dcEntradas().forEach(([k, v]) => fd.append(k, v));
+        }
+        else { fd.delete(nombre); fd.append(nombre, JSON.stringify(this._dcFilas())); }
+    }
+    _dcEstaDeshabilitada()
+    {
+        if (this._dcDeshabilitada) return true;
+        try { return this.matches(':disabled'); } catch (e) { return false; }
+    }
+    _dcEsVacio(v) { return (v == null || (typeof v === 'string' && v.trim() === '')); }
+    /** Filas que se envían: copias, sin las vacías, con las fórmulas al día y solo data-form-fields si se declaró. */
+    _dcFilas()
+    {
+        const lista = String(this.getAttribute('data-form-fields') ?? '').split(',').map(x => x.trim()).filter(Boolean);
+        const defs = new Map();
+        this.Columns.forEach(c => { if (c?.field != undefined && c.default != undefined && !defs.has(c.field)) defs.set(c.field, String(c.default)); });
+        const formulas = new Set(this._dcFormulas.map(c => c.field));
+        const res = [];
+        (this.DataArray ?? []).forEach(fila => {
+            if (fila == null || typeof fila !== 'object') return;
+            const o = {};
+            Object.keys(fila).forEach(k => { if (!k.startsWith('__')) o[k] = fila[k]; });
+            this._dcFormulas.forEach(c => { o[c.field] = this._dcInfo.get(c).formula.eval(o); });
+            const conDatos = Object.keys(o).some(k => !formulas.has(k) && !this._dcEsVacio(o[k]) && !(defs.has(k) && String(o[k]) === defs.get(k)));
+            if (!conDatos) return;
+            if (lista.length) { const p = {}; lista.forEach(k => { p[k] = (o[k] ?? ''); }); res.push(p); }
+            else res.push(o);
+        });
+        return res;
+    }
+    _dcTexto(v)
+    {
+        if (v == null) return '';
+        if (typeof v === 'object') { try { return JSON.stringify(v); } catch (e) { return String(v); } }
+        return String(v);
+    }
+    _dcEntradas()
+    {
+        const nombre = this._dcNombre(), res = [];
+        this._dcFilas().forEach((fila, i) => Object.keys(fila).forEach(k => res.push([`${nombre}.${i}.${k}`, this._dcTexto(fila[k])])));
+        return res;
+    }
+    _dcActualizarValor()
+    {
+        const it = this._dcInternals;
+        if (!it || typeof it.setFormValue !== 'function') return;
+        const nombre = this._dcNombre();
+        if (!nombre) { if (this._dcHabiaValor) { it.setFormValue(null); this._dcHabiaValor = false; } return; }
+        this._dcHabiaValor = true;
+        if (this._dcFormato() === 'dotted')
+        {
+            const fd = new FormData();
+            this._dcEntradas().forEach(([k, v]) => fd.append(k, v));
+            it.setFormValue(fd);
+        }
+        else it.setFormValue(JSON.stringify(this._dcFilas()));
+    }
+    _dcProgramar()
+    {
+        if (!this._dcInternals || !this._f1Inicializada || this._dcProgramado || !this.hasAttribute('name')) return;
+        this._dcProgramado = true;
+        queueMicrotask(() => { this._dcProgramado = false; this._dcActualizarValor(); });
+    }
+    /** Valor que envía al formulario (lo mismo que recibe el servidor): arreglo de filas. */
+    get FormRows() { return this._dcFilas(); }
+    get form() { return this._dcInternals?.form ?? null; }
+
+    formAssociatedCallback(form)
+    {
+        if (this._f1Inicializada && this._dcNombre()) this._dcEscucharForm();
+    }
+    formDisabledCallback(disabled)
+    {
+        this._dcDeshabilitada = !!disabled;
+        if (!this._f1Inicializada || !this._dcNombre()) return;
+        this.ReadOnly = !!disabled || (this.hasAttribute('readonly') && !this._f1EsFalso(this.getAttribute('readonly')));
+        if (disabled && this.Editing) { const input = this.EdiTable.GetInput(); if (input) this.ConfirmEdit(input.closest('td')); }
+    }
+    formResetCallback()
+    {
+        if (!this._f1Inicializada || !this._dcNombre() || !this._dcInicial) return;
+        this.DataArray = JSON.parse(JSON.stringify(this._dcInicial));
+        if (this.Editing) { const input = this.EdiTable.GetInput(); if (input) input.remove(); this.Editing = false; }
+        this._printRows();
+        if (!this.ReadOnly && this.AutoAddRow && this.DataArray.length === 0 && this.Columns.length && !this.ShowAsTree) this.InsertRow(undefined, true);
+        this._dcActualizarValor();
+    }
+    // ===== DC: fin
 }
 
 customElements.define('edit-table', EditTable);
