@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venta: captura maestro-detalle sin JavaScript propio (edit-table declarativo)</title>
+<!--
+  Página de prueba de la captura declarativa de edit-table (2.0.0, rama declarativo):
+  - edit-table con name participa en el <form> (form-associated): con data-form-format="dotted" envía
+    renglones.0.producto=…, renglones.0.cantidad=…; con "json" (por omisión), un solo campo renglones con el JSON.
+  - edit-th type="Lookup": busca en data-source (la URL lleva @search, como input-key) y al elegir copia data-key al
+    campo y data-fill="destino:origen" a otras columnas.
+  - edit-th formula: columna calculada; summary="sum": total en el pie.
+  No hay JS propio: solo se cargan los scripts. Los servicios /demo/… no existen en el repo: las pruebas
+  (tests/declarativo/run.mjs) los simulan interceptando las peticiones.
+-->
+<script src="js/induxsoft.controls.js"></script>
+<script src="js/induxsoft.controls.editable.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 1.5rem; max-width: 960px; }
+  fieldset { border: 1px solid #ccd; border-radius: 6px; margin-bottom: 1rem; }
+  label { display: inline-block; margin: .25rem 1rem .25rem 0; }
+  edit-table { display: block; width: 100%; min-height: 8rem; }
+</style>
+</head>
+<body>
+<h1>Venta</h1>
+<form id="venta" method="post" action="/demo/guardar">
+  <fieldset>
+    <legend>Datos generales</legend>
+    <label>Folio <input name="folio" value="V2-000001" readonly></label>
+    <label>Fecha <input type="date" name="fecha" value="2026-12-17"></label>
+    <label>Cliente <input name="cliente.codigo" value="C001"></label>
+  </fieldset>
+
+  <fieldset id="detalle">
+    <legend>Renglones</legend>
+    <edit-table id="renglones" name="renglones" data-form-format="dotted">
+      <edit-thead>
+        <edit-tr>
+          <edit-th field="producto" type="Lookup" width="9rem"
+                   data-source="/demo/productos?q=@search" data-key="codigo" data-search="codigo" data-text="descripcion"
+                   data-fill="descripcion:descripcion,precio:precio1"
+                   columns='[{"field":"codigo","title":"Código"},{"field":"descripcion","title":"Descripción"},{"field":"precio1","title":"Precio"}]'>Producto</edit-th>
+          <edit-th field="descripcion" type="Text">Descripción</edit-th>
+          <edit-th field="cantidad" type="Number" default="1" textalign="right" width="6rem">Cantidad</edit-th>
+          <edit-th field="precio" type="Number" textalign="right" format="true" decs="2" thousandssep="true" prefix="$" width="8rem">Precio</edit-th>
+          <edit-th field="importe" type="Number" formula="round(cantidad * precio, 2)" summary="sum" textalign="right"
+                   format="true" decs="2" thousandssep="true" prefix="$" width="9rem">Importe</edit-th>
+        </edit-tr>
+      </edit-thead>
+    </edit-table>
+  </fieldset>
+
+  <button type="submit">Guardar</button>
+  <button type="reset">Deshacer cambios</button>
+</form>
+</body>
+</html>

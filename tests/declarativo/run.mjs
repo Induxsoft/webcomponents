@@ -1,0 +1,422 @@
+#!/usr/bin/env node
+// Pruebas de la captura declarativa de edit-table (form-associated, columnas Lookup y formula) con
+// src/demo-declarativo.html, que no tiene JS propio.
+//
+//   node tests/declarativo/run.mjs [--verbose]
+//
+// Requisitos: puppeteer-core (no es dependencia del repo; p. ej. `npm i --prefix /tmp/wc-test puppeteer-core`) y un
+// Chrome. Variables: WC_TEST_DIR (carpeta con node_modules/puppeteer-core, def. /tmp/wc-test), CHROME (def.
+// /usr/bin/google-chrome). No sale nada a la red: el origen ficticio http://wc.test sirve el repo y simula
+// /demo/productos (búsqueda) y /demo/guardar (recibe el POST del formulario).
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import fs from 'node:fs';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(AQUI, '../..');
+const VERBOSE = process.argv.includes('--verbose');
+
+function cargarPuppeteer()
+{
+  const intentos = [import.meta.url, path.join(process.env.WC_TEST_DIR || '/tmp/wc-test', 'x.js')];
+  for (const base of intentos) { try { return createRequire(base)('puppeteer-core'); } catch (e) { } }
+  console.error('No se encontró puppeteer-core. Instálalo: npm i --prefix /tmp/wc-test puppeteer-core');
+  process.exit(2);
+}
+const puppeteer = cargarPuppeteer();
+const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+
+const PRODUCTOS = [
+  { codigo: 'P001', descripcion: 'Martillo de uña 16 oz', precio1: 120.5, precio2: 110 },
+  { codigo: 'P002', descripcion: 'Desarmador plano 1/4"', precio1: 45.9, precio2: 40 },
+  { codigo: 'TOR-14', descripcion: 'Tornillo hexagonal 1/4', precio1: 2.15, precio2: 2 },
+  { codigo: 'TOR-38', descripcion: 'Tornillo hexagonal 3/8', precio1: 3.4, precio2: 3 },
+  { codigo: 'TUE-14', descripcion: 'Tuerca hexagonal 1/4', precio1: 0.95, precio2: 0.9 },
+];
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css' };
+
+const busquedas = [];
+let envios = [];
+
+async function nuevaPagina(browser)
+{
+  const page = await browser.newPage();
+  // Solo pruebas: shadow DOM abierto para leer celdas (igual que tests/lib/navegador.js del banco).
+  await page.evaluateOnNewDocument(() => {
+    const orig = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function (init) { return orig.call(this, Object.assign({}, init, { mode: 'open' })); };
+  });
+  await page.setRequestInterception(true);
+  page.on('request', (req) => {
+    const u = new URL(req.url());
+    if (u.origin !== 'http://wc.test') return req.abort();
+    if (u.pathname === '/demo/productos')
+    {
+      const q = (u.searchParams.get('q') || '').toLowerCase();
+      busquedas.push(q);
+      const r = PRODUCTOS.filter(p => p.codigo.toLowerCase().includes(q) || p.descripcion.toLowerCase().includes(q));
+      return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(r) });
+    }
+    if (u.pathname === '/demo/guardar')
+    {
+      envios.push({ method: req.method(), body: req.postData() || '' });
+      return req.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><p>guardado</p>' });
+    }
+    if (u.pathname === '/demo/solo-editable.html')
+    {
+      // La misma tabla sin induxsoft.controls.js: el Lookup resuelve sin lista (coincidencia exacta o única).
+      const html = fs.readFileSync(path.join(REPO, 'src/demo-declarativo.html'), 'utf8')
+        .replace('<script src="js/induxsoft.controls.js"></script>', '')
+        .replaceAll('src="js/', 'src="/src/js/');
+      return req.respond({ status: 200, contentType: TIPOS['.html'], body: html });
+    }
+    const f = path.join(REPO, decodeURIComponent(u.pathname));
+    if (f.startsWith(REPO) && fs.existsSync(f) && fs.statSync(f).isFile())
+      return req.respond({ status: 200, contentType: TIPOS[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+    return req.respond({ status: 404, body: 'no existe' });
+  });
+  page.on('pageerror', e => console.log('  [pageerror]', e.message));
+  page.on('console', m => { if (VERBOSE || m.type() === 'error') console.log('  [console.' + m.type() + ']', m.text()); });
+  return page;
+}
+
+const resultados = [];
+async function prueba(nombre, fn)
+{
+  try { await fn(); resultados.push([nombre, true]); console.log('ok    ' + nombre); }
+  catch (e) { resultados.push([nombre, false]); console.log('FALLA ' + nombre + '\n      ' + (e && e.message)); }
+}
+function igual(a, b, msg)
+{
+  const x = JSON.stringify(a), y = JSON.stringify(b);
+  if (x !== y) throw new Error((msg ? msg + ': ' : '') + 'se esperaba ' + y + ' y llegó ' + x);
+}
+function ok(c, msg) { if (!c) throw new Error(msg || 'condición falsa'); }
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+async function esperar(page, fn, arg, ms = 3000)
+{
+  await page.waitForFunction(fn, { timeout: ms, polling: 25 }, arg);
+}
+
+// Helpers dentro de la página.
+const T = () => document.getElementById('renglones');
+async function datos(page) { return page.evaluate(() => JSON.parse(JSON.stringify(document.getElementById('renglones').DataArray))); }
+async function celda(page, fila, col)
+{
+  return page.evaluate((f, c) => {
+    const t = document.getElementById('renglones');
+    const tr = t.shadowRoot.querySelector('tbody').rows[f];
+    const td = tr && tr.querySelectorAll('td:not(.et-sel-col)')[c];
+    return td ? td.textContent.trim() : null;
+  }, fila, col);
+}
+async function clicCelda(page, fila, col)
+{
+  const box = await page.evaluate((f, c) => {
+    const t = document.getElementById('renglones');
+    const td = t.shadowRoot.querySelector('tbody').rows[f].querySelectorAll('td:not(.et-sel-col)')[c];
+    td.scrollIntoView({ block: 'center' });
+    const r = td.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, fila, col);
+  await page.mouse.click(box.x, box.y);
+  await espera(60);
+}
+async function teclear(page, texto) { await page.keyboard.type(texto, { delay: 15 }); }
+async function formData(page) { return page.evaluate(() => [...new FormData(document.getElementById('venta')).entries()]); }
+
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--lang=es-MX'] });
+try
+{
+  // ---------- motor de fórmulas (sin DOM)
+  {
+    const page = await nuevaPagina(browser);
+    await page.goto('http://wc.test/src/demo-declarativo.html');
+    await prueba('Formula: aritmética, precedencia, round y funciones', async () => {
+      const r = await page.evaluate(() => {
+        const F = EditTable.Formula, f = { cantidad: '3', precio: 120.5, desc: '10', vacio: '', texto: 'abc', miles: '1,234.50' };
+        return [
+          F.evaluate('cantidad*precio', f), F.evaluate('cantidad * precio * (1 - desc/100)', f), F.evaluate('round(1.005, 2)', f),
+          F.evaluate('round(2.5)', f), F.evaluate('round(-2.5)', f), F.evaluate('-cantidad + +2', f), F.evaluate('10 % 4', f),
+          F.evaluate('min(cantidad, 2, 5) + max(1, 7)', f), F.evaluate('abs(-3) + floor(2.7) + ceil(2.1)', f),
+          F.evaluate('vacio * 2 + texto', f), F.evaluate('miles * 2', f), F.evaluate('1/0', f), F.evaluate('0.1 + 0.2', f),
+          F.evaluate('CANTIDAD * 2', f), F.evaluate('1.5e2', f), F.compile('round(cantidad*precio, 2)').fields,
+        ];
+      });
+      igual(r, [361.5, 325.35, 1.01, 3, -3, -1, 2, 9, 8, 0, 2469, '', 0.3, 6, 150, ['cantidad', 'precio']]);
+    });
+    await prueba('Formula: rechaza código (sin eval) y no lee propiedades heredadas', async () => {
+      const r = await page.evaluate(() => {
+        const err = (s) => { try { EditTable.Formula.compile(s); return 'aceptada'; } catch (e) { return 'error'; } };
+        return [err('alert(1)'), err('a;b'), err('a.b'), err('a[0]'), err('"x"'), err('a=1'), err('(1+2'), err('1 2'), err('`x`'),
+          err('constructor.constructor("x")()'), err('round(1,'),
+          EditTable.Formula.evaluate('constructor + __proto__ + toString', {}), window.__pwn === undefined];
+      });
+      igual(r, ['error', 'error', 'error', 'error', 'error', 'error', 'error', 'error', 'error', 'error', 'error', 0, true]);
+    });
+    await page.close();
+  }
+
+  // ---------- captura completa en la página declarativa
+  const page = await nuevaPagina(browser);
+  await page.goto('http://wc.test/src/demo-declarativo.html');
+  await esperar(page, () => document.getElementById('renglones')?._f1Inicializada === true);
+
+  await prueba('Carga: form-associated, una fila vacía para capturar y nada que enviar', async () => {
+    const r = await page.evaluate(() => {
+      const t = document.getElementById('renglones'), f = document.getElementById('venta');
+      return { fa: EditTable.formAssociated === true, enForm: t.form === f, enElements: [...f.elements].includes(t),
+        features: ['form', 'lookup', 'formula'].every(x => EditTable.features.includes(x)),
+        filas: t.DataArray.length, envia: t.FormRows, lookupEnColumns: t.Columns[0].type, importeRO: t.Columns[4].readonly };
+    });
+    igual(r, { fa: true, enForm: true, enElements: true, features: true, filas: 1, envia: [], lookupEnColumns: 'Text', importeRO: 'true' });
+    const fd = await formData(page);
+    ok(!fd.some(([k]) => k.startsWith('renglones')), 'no debe enviar renglones vacíos: ' + JSON.stringify(fd));
+  });
+
+  await prueba('Lookup: código exacto + Enter elige sin lista y copia data-fill; fórmula al día', async () => {
+    busquedas.length = 0;
+    await clicCelda(page, 0, 0);
+    await teclear(page, 'p001');
+    await page.keyboard.press('Enter');
+    await esperar(page, () => document.getElementById('renglones').DataArray[0]?.producto === 'P001');
+    const d = (await datos(page))[0];
+    igual([d.producto, d.descripcion, Number(d.precio), Number(d.cantidad), d.importe], ['P001', 'Martillo de uña 16 oz', 120.5, 1, 120.5]);
+    ok(busquedas.includes('p001'), 'la URL lleva @search: ' + JSON.stringify(busquedas));
+    await espera(100);
+    igual(await celda(page, 0, 0), 'P001');
+    igual(await celda(page, 0, 1), 'Martillo de uña 16 oz');
+    igual(await celda(page, 0, 4), '$120.50');
+  });
+
+  await prueba('Fórmula: cambiar cantidad recalcula importe y el total del pie (summary="sum")', async () => {
+    await clicCelda(page, 0, 2);
+    await teclear(page, '3');
+    await page.keyboard.press('Enter');
+    await esperar(page, () => document.getElementById('renglones').DataArray[0]?.importe === 361.5);
+    await espera(80);
+    igual(await celda(page, 0, 4), '$361.50');
+    const pie = await page.evaluate(() => [...document.getElementById('renglones').shadowRoot.querySelector('tfoot').rows[0].cells].map(c => c.textContent.trim()));
+    ok(pie.includes('$361.50'), 'total en el pie: ' + JSON.stringify(pie));
+  });
+
+  await prueba('Lookup: texto con varios resultados abre la lista (input-key) y se elige con el teclado', async () => {
+    // Fila nueva: flecha abajo en la última fila (AutoAddRow).
+    await clicCelda(page, 0, 0);
+    await page.keyboard.press('ArrowDown');
+    await espera(80);
+    igual((await datos(page)).length, 2, 'AutoAddRow agrega la fila 2');
+    await teclear(page, 'tor');
+    await page.keyboard.press('Enter');
+    await esperar(page, () => [...document.getElementById('renglones').shadowRoot.querySelectorAll('input-key')].some(ik => ik.IsOpen));
+    await espera(250);
+    await page.keyboard.press('ArrowDown');
+    await espera(80);
+    await page.keyboard.press('Enter');
+    await esperar(page, () => /^TOR-/.test(document.getElementById('renglones').DataArray[1]?.producto ?? ''));
+    const d = (await datos(page))[1];
+    ok(d.producto === 'TOR-14' || d.producto === 'TOR-38', 'eligió un tornillo: ' + d.producto);
+    const p = PRODUCTOS.find(x => x.codigo === d.producto);
+    igual([d.descripcion, Number(d.precio), d.importe], [p.descripcion, p.precio1, p.precio1]);
+  });
+
+  await prueba('Lookup: Esc en la lista no cambia la fila ni la celda', async () => {
+    const antes = (await datos(page))[1];
+    await clicCelda(page, 1, 0);
+    await teclear(page, 'tor');   // con una tecla, el editor empieza vacío y reemplaza el texto
+    await page.keyboard.press('Enter');
+    await esperar(page, () => [...document.getElementById('renglones').shadowRoot.querySelectorAll('input-key')].some(ik => ik.IsOpen));
+    await espera(150);
+    await page.keyboard.press('Escape');
+    await esperar(page, () => ![...document.getElementById('renglones').shadowRoot.querySelectorAll('input-key')].some(ik => ik.IsOpen));
+    await espera(100);
+    igual((await datos(page))[1], antes);
+    igual(await celda(page, 1, 0), antes.producto);
+  });
+
+  await prueba('Lookup: Enter sin cambiar el texto no vuelve a buscar ni pisa el precio editado', async () => {
+    await clicCelda(page, 1, 3);
+    await teclear(page, '9');
+    await page.keyboard.press('Enter');
+    await esperar(page, () => String(document.getElementById('renglones').DataArray[1]?.precio) === '9');
+    busquedas.length = 0;
+    await clicCelda(page, 1, 0);
+    await page.keyboard.press('Enter');   // abre el editor con el valor actual
+    await espera(60);
+    await page.keyboard.press('Enter');   // confirma sin cambios
+    await espera(250);
+    igual(busquedas, []);
+    const d = (await datos(page))[1];
+    igual([String(d.precio), d.importe], ['9', 9]);
+  });
+
+  await prueba('Sin límite de renglones: se capturan 6 más (filas nuevas al final)', async () => {
+    for (let i = 0; i < 6; i++)
+    {
+      const n = (await datos(page)).length;
+      await clicCelda(page, n - 1, 0);
+      await page.keyboard.press('ArrowDown');
+      await espera(60);
+      await teclear(page, i % 2 ? 'p002' : 'tue-14');
+      await page.keyboard.press('Enter');
+      await esperar(page, (k) => !!document.getElementById('renglones').DataArray[k]?.producto, n);
+    }
+    const d = await datos(page);
+    igual(d.length, 8);
+    igual(d.filter(x => x.producto).length, 8);
+    igual((await page.evaluate(() => document.getElementById('renglones').FormRows.length)), 8);
+  });
+
+  await prueba('Formulario dotted: FormData y el POST llevan renglones.N.campo; la fila vacía no va', async () => {
+    // Una fila vacía al final (AutoAddRow) no se envía.
+    const n = (await datos(page)).length;
+    await clicCelda(page, n - 1, 0);
+    await page.keyboard.press('ArrowDown');
+    await espera(80);
+    igual((await datos(page)).length, 9);
+    const fd = await formData(page);
+    const m = Object.fromEntries(fd);
+    igual([m['folio'], m['cliente.codigo'], m['renglones.0.producto'], m['renglones.0.cantidad'], m['renglones.0.importe'], m['renglones.0.precio']],
+      ['V2-000001', 'C001', 'P001', '3', '361.5', '120.5']);
+    ok(m['renglones.7.producto'] && !('renglones.8.producto' in m), 'ocho renglones, sin el vacío');
+    envios = [];
+    await Promise.all([page.waitForNavigation(), page.evaluate(() => document.getElementById('venta').requestSubmit())]);
+    igual(envios.length, 1);
+    const body = new URLSearchParams(envios[0].body);
+    igual([body.get('renglones.0.producto'), body.get('renglones.0.importe'), body.get('renglones.7.producto'), body.has('renglones.8.producto')],
+      ['P001', '361.5', (await Promise.resolve(m['renglones.7.producto'])), false]);
+  });
+
+  await page.close();
+
+  // ---------- json, DataArray cambiado desde fuera, disabled, reset
+  const p2 = await nuevaPagina(browser);
+  await p2.goto('http://wc.test/src/demo-declarativo.html');
+  await esperar(p2, () => document.getElementById('renglones')?._f1Inicializada === true);
+
+  await prueba('Formato json: un campo renglones con el JSON; DataArray asignado desde fuera recalcula fórmulas', async () => {
+    const r = await p2.evaluate(() => {
+      const t = document.getElementById('renglones'), f = document.getElementById('venta');
+      t.setAttribute('data-form-format', 'json');
+      t.DataArray = [{ producto: 'P002', descripcion: 'Desarmador', cantidad: 2, precio: '45.90' }, { producto: '', cantidad: '1' }];
+      t._printRows();
+      const fd = new FormData(f);
+      return { todos: fd.getAll('renglones').length, json: JSON.parse(fd.get('renglones')), dotted: [...fd.keys()].some(k => k.startsWith('renglones.')) };
+    });
+    igual(r, { todos: 1, json: [{ producto: 'P002', descripcion: 'Desarmador', cantidad: 2, precio: '45.90', importe: 91.8 }], dotted: false });
+    igual(await celda(p2, 0, 4), '$91.80');
+  });
+
+  await prueba('DataArray cambiado sin la tabla: el envío toma el valor de ese momento (formdata)', async () => {
+    const r = await p2.evaluate(() => {
+      const t = document.getElementById('renglones'), f = document.getElementById('venta');
+      t.DataArray[0].cantidad = 10;
+      return JSON.parse(new FormData(f).get('renglones'))[0].importe;
+    });
+    igual(r, 459);
+  });
+
+  await prueba('data-form-fields limita los campos enviados', async () => {
+    const r = await p2.evaluate(() => {
+      const t = document.getElementById('renglones'), f = document.getElementById('venta');
+      t.setAttribute('data-form-fields', 'producto,cantidad');
+      const v = JSON.parse(new FormData(f).get('renglones'));
+      t.removeAttribute('data-form-fields');
+      return v;
+    });
+    igual(r, [{ producto: 'P002', cantidad: 10 }]);
+  });
+
+  await prueba('disabled (fieldset): fuera del envío y de solo lectura; al habilitar regresa', async () => {
+    const r = await p2.evaluate(() => {
+      const t = document.getElementById('renglones'), f = document.getElementById('venta'), fs = document.getElementById('detalle');
+      fs.disabled = true;
+      const a = { envia: new FormData(f).has('renglones'), ro: t.ReadOnly, disabled: t.matches(':disabled') };
+      fs.disabled = false;
+      const b = { envia: new FormData(f).has('renglones'), ro: t.ReadOnly };
+      return [a, b];
+    });
+    igual(r, [{ envia: false, ro: true, disabled: true }, { envia: true, ro: false }]);
+  });
+
+  await prueba('disabled: no se puede editar una celda', async () => {
+    await p2.evaluate(() => { document.getElementById('detalle').disabled = true; });
+    const antes = (await datos(p2))[0].descripcion;
+    await clicCelda(p2, 0, 1).catch(() => { });
+    await teclear(p2, 'XYZ');
+    await p2.keyboard.press('Enter');
+    await espera(100);
+    igual((await datos(p2))[0].descripcion, antes);
+    await p2.evaluate(() => { document.getElementById('detalle').disabled = false; });
+  });
+
+  await prueba('readonly en el host: no edita pero sí envía', async () => {
+    const p3 = await nuevaPagina(browser);
+    await p3.goto('http://wc.test/src/demo-declarativo.html');
+    await p3.evaluate(() => { });
+    // readonly se lee al cargar (como siempre): se crea otra tabla con readonly y datos.
+    const r = await p3.evaluate(() => new Promise(res => {
+      const t = document.createElement('edit-table');
+      t.setAttribute('name', 'otros'); t.setAttribute('readonly', '');
+      t.setAttribute('data', '[{"a":"1","b":"2"}]');
+      t.innerHTML = '<edit-thead><edit-tr><edit-th field="a">A</edit-th><edit-th field="b">B</edit-th><edit-th field="c" formula="a+b">C</edit-th></edit-tr></edit-thead>';
+      document.getElementById('venta').appendChild(t);
+      setTimeout(() => res({ ro: t.ReadOnly, v: JSON.parse(new FormData(document.getElementById('venta')).get('otros')), filas: t.DataArray.length }), 50);
+    }));
+    igual(r, { ro: true, v: [{ a: '1', b: '2', c: 3 }], filas: 1 });
+    await p3.close();
+  });
+
+  await prueba('form.reset() regresa las filas con que se cargó', async () => {
+    const r = await p2.evaluate(() => new Promise(res => {
+      const f = document.getElementById('venta'), t = document.getElementById('renglones');
+      f.reset();
+      setTimeout(() => res({ filas: t.DataArray.length, vacia: t.FormRows.length, envia: new FormData(f).get('renglones') }), 30);
+    }));
+    igual(r, { filas: 1, vacia: 0, envia: '[]' });
+  });
+
+  await prueba('Sin name: no participa en el formulario ni crea fila vacía (compatibilidad)', async () => {
+    const r = await p2.evaluate(() => new Promise(res => {
+      const t = document.createElement('edit-table');
+      t.innerHTML = '<edit-thead><edit-tr><edit-th field="a">A</edit-th></edit-tr></edit-thead>';
+      document.getElementById('venta').appendChild(t);
+      setTimeout(() => {
+        const keys = [...new FormData(document.getElementById('venta')).keys()];
+        document.getElementById('venta').reset();
+        res({ filas: t.DataArray.length, keys: keys.filter(k => k !== 'folio' && k !== 'fecha' && k !== 'cliente.codigo' && !k.startsWith('renglones')) });
+      }, 50);
+    }));
+    igual(r, { filas: 0, keys: [] });
+  });
+  await p2.close();
+
+  // ---------- Lookup sin induxsoft.controls.js
+  const p4 = await nuevaPagina(browser);
+  await p4.goto('http://wc.test/demo/solo-editable.html');
+  await esperar(p4, () => document.getElementById('renglones')?._f1Inicializada === true);
+  await prueba('Lookup sin input-key: coincidencia exacta o única', async () => {
+    ok(!(await p4.evaluate(() => !!customElements.get('input-key'))), 'input-key no debe estar definido');
+    await clicCelda(p4, 0, 0);
+    await teclear(p4, 'TUE');
+    await p4.keyboard.press('Enter');
+    await esperar(p4, () => document.getElementById('renglones').DataArray[0]?.producto === 'TUE-14');
+    const d = (await datos(p4))[0];
+    igual([d.descripcion, Number(d.precio), d.importe], ['Tuerca hexagonal 1/4', 0.95, 0.95]);
+  });
+  await prueba('Lookup sin input-key: varios resultados no eligen y la celda conserva el valor', async () => {
+    await clicCelda(p4, 0, 0);
+    await teclear(p4, 'tor');
+    await p4.keyboard.press('Enter');
+    await espera(300);
+    igual((await datos(p4))[0].producto, 'TUE-14');
+    igual(await celda(p4, 0, 0), 'TUE-14');
+  });
+  await p4.close();
+}
+finally { await browser.close(); }
+
+const fallas = resultados.filter(r => !r[1]).length;
+console.log(`\n${resultados.length - fallas}/${resultados.length} pruebas bien`);
+process.exit(fallas ? 1 : 0);

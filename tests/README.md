@@ -44,6 +44,11 @@ Herramientas (y `tests/VERSIONES.md`, el resultado de correr el banco con las ve
   `induxsoft.controls.js`, y falla si alguna copia es distinta (`--check` solo verifica; lo prueba también `tpg-18`).
 - `node tests/tools/versiones.mjs --actual <salida>/actual`: separa, en una corrida con otra versión del componente,
   las diferencias que solo se deben a agregados (CSS nuevo, propiedades que no existen) de las de comportamiento.
+- `node tests/declarativo/run.mjs [--verbose]`: captura declarativa de EdiTable con `src/demo-declarativo.html`
+  (form-associated con `name`, formatos `json`/`dotted`, disabled, readonly, reset, columnas `Lookup` con y sin
+  `induxsoft.controls.js`, `formula` y el motor `EditTable.Formula`). Usa **puppeteer-core** (no es dependencia del
+  repo: `npm i --prefix /tmp/wc-test puppeteer-core`; `WC_TEST_DIR` si está en otra carpeta) y Chrome (`CHROME`, por
+  omisión `/usr/bin/google-chrome`). Sale con 1 si alguna falla.
 - `node tests/inputkey/run.mjs [--src <induxsoft.controls.js>] [--filtro <id>] [--verbose]`: pruebas unitarias con
   aserciones de InputKey (`<input-key>`), aparte del banco: Esc, «Cancelar», selección automática, codificación del
   texto y búsquedas simultáneas (IK-1 a IK-5), con datos ficticios y el servidor simulado en la página. Sale con 1 si
