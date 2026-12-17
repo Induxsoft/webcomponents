@@ -304,6 +304,40 @@ ___
  - **sufix**: (opcional): Sufijo del contenido de la celda cuando el atributo format es true (ej: MXN).
  - **thousandssep**: (opcional): Establece la separación de miles cuando el atributo format es true (true/false, def: false).
 
+#### Captura en formularios sin JavaScript (form, Lookup y formula):
+Todo es opcional: sin estos atributos la tabla se comporta como antes. Página de prueba: [`src/demo-declarativo.html`](src/demo-declarativo.html) (una venta con renglones, sin JS propio); pruebas: `node tests/declarativo/run.mjs` (puppeteer-core).
+
+- **El componente es *form-associated*** (`static formAssociated = true`, `ElementInternals`). Atributos del host:
+  - **name**: (opcional) con él la tabla participa en su `<form>` (envío, `new FormData(form)`, `form.reset()`). Sin `name` no envía nada.
+  - **data-form-format**: (opcional, def: `json`) `json` envía un solo campo `name` con el JSON de las filas (`[{"producto":"P001","cantidad":"3",…}]`); `dotted` envía un campo por valor: `renglones.0.producto=P001&renglones.0.cantidad=3&renglones.1.producto=…` (el formato que convierte a colecciones el enlace CRUD-L).
+  - **data-form-fields**: (opcional) lista de campos que se envían (ej: `producto,cantidad,precio`); por omisión, todos los de la fila salvo los que empiezan con `__`.
+  - Las **filas vacías** (sin valores, o solo con el `default` de sus columnas) no se envían; las columnas `formula` se envían con su valor al día. Si al cargar no hay filas, la tabla deja una vacía para empezar a capturar; con *AutoAddRow* (por omisión) la flecha abajo en la última fila agrega otra, **sin límite**.
+  - **disabled** (en la tabla o en un `<fieldset disabled>`): de solo lectura y fuera del envío. **readonly** (se lee al cargar): de solo lectura, pero sí se envía. **form.reset()** regresa las filas con que se cargó.
+  - Propiedad **FormRows** (solo lectura): las filas tal como se enviarían. Propiedad **form**: el formulario asociado.
+- **Columna de búsqueda** `edit-th type="Lookup"`:
+  - **data-source**: endpoint con `@search` (la misma convención que *InputKey*: el texto va codificado y en minúsculas salvo `search-case="keep"`), o **data-source-array** con los registros en JSON.
+  - **data-key**: (def: el `field`) campo del registro que se guarda en `field`. **data-search**: (def: data-key) campo en que se busca. **data-text**: descripción que muestra la lista.
+  - **data-fill**: (opcional) `destino:origen,…`: al elegir, copia campos del registro a otras columnas de la fila (ej: `descripcion:descripcion,precio:precio1`).
+  - Con `induxsoft.controls.js` cargado, la búsqueda usa un *InputKey* interno (headless, anclado a la celda; `autoselect="exact"` por omisión): con un texto que coincide exacto o con un solo resultado elige sin abrir la lista; si hay varios, abre la lista (flechas, Enter, Esc). F4 o el botón de la celda (`button="true"` por omisión) abren la lista. Se pasan al InputKey `columns`, `colcaptions`, `autoselect`, `search-case`, `request-timeout`, `strict`, `box-*-text`, `theme`, `palette`, `density` y `texts` de la columna. Sin `induxsoft.controls.js` solo elige la coincidencia exacta o el resultado único. Confirmar sin cambiar el texto no vuelve a buscar (no pisa lo que se editó en las columnas de `data-fill`); con el texto vacío se limpia el campo.
+- **Columnas calculadas** `edit-th formula="cantidad*precio"`: expresión con los campos de la fila, números, `+ - * / %`, paréntesis y las funciones `round(x[, decimales])`, `abs`, `min`, `max`, `floor`, `ceil`. No usa `eval`: un parser propio (`EditTable.Formula.compile(expr)` / `EditTable.Formula.evaluate(expr, fila)`) rechaza cualquier otra cosa. Un campo vacío o que no es número vale 0; el texto `1,234.50` vale 1234.5; dividir entre 0 deja la celda vacía. Se recalcula al cambiar cualquier campo de la fila y al dibujar las filas (`_printRows`); la columna es de solo lectura salvo `readonly="false"`. Para el total en el pie, **summary="sum"** (ver arriba).
+- `EditTable.features` incluye `'form'`, `'lookup'` y `'formula'`.
+
+```
+<form method="post" action="/guardar">
+  <edit-table name="renglones" data-form-format="dotted">
+    <edit-thead><edit-tr>
+      <edit-th field="producto" type="Lookup" data-source="/productos?q=@search" data-key="codigo" data-text="descripcion"
+               data-fill="descripcion:descripcion,precio:precio1">Producto</edit-th>
+      <edit-th field="descripcion">Descripción</edit-th>
+      <edit-th field="cantidad" type="Number" default="1">Cantidad</edit-th>
+      <edit-th field="precio" type="Number" format="true" decs="2">Precio</edit-th>
+      <edit-th field="importe" type="Number" formula="round(cantidad*precio, 2)" summary="sum" format="true" decs="2">Importe</edit-th>
+    </edit-tr></edit-thead>
+  </edit-table>
+  <button>Guardar</button>
+</form>
+```
+
 #### Ejemplo:
 ```
 <edit-table id="micontrol5" style="width: 100%;">
