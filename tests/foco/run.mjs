@@ -114,9 +114,19 @@ prueba('igual-4', 'sin atributo, Tab en el editor confirma y avanza (como siempr
   igual(await p.evaluate(() => document.getElementById('t').DataArray[0].codigo), 'P1X', 'valor confirmado');
 });
 
-// ---------- Esc (siempre) ----------
-prueba('esc-1', 'Esc en una celda suelta el foco al siguiente control y no llega a la página', async (b) => {
+prueba('igual-5', 'sin atributo, Esc en una celda no hace nada ni llega a la página (como siempre)', async (b) => {
   const p = await abrir(b, {});
+  await celda(p, 0, 1);
+  await p.evaluate(() => { window.__doc = []; });
+  const e = await tecla(p, 'Escape', 'Escape');
+  igual([e.act, e.dentro, e.f, e.c], ['t', '__table_selector', 0, 1], 'foco');
+  igual(await p.evaluate(() => window.__doc), [], 'teclas que llegaron al documento');
+});
+
+// ---------- Esc (con tab-exit) ----------
+const TE0 = { 'tab-exit': 'true' };
+prueba('esc-1', 'Esc en una celda suelta el foco al siguiente control y no llega a la página', async (b) => {
+  const p = await abrir(b, { attrs: TE0 });
   await celda(p, 0, 1);
   await p.evaluate(() => { window.__doc = []; });
   const e = await tecla(p, 'Escape');
@@ -125,12 +135,12 @@ prueba('esc-1', 'Esc en una celda suelta el foco al siguiente control y no llega
   igual([e.f, e.c, e.n], [0, 1, 2], 'la celda actual y los renglones no cambian');
 });
 prueba('esc-2', 'Mayús+Esc suelta el foco al control anterior', async (b) => {
-  const p = await abrir(b, {});
+  const p = await abrir(b, { attrs: TE0 });
   await celda(p, 1, 2);
   igual((await tecla(p, 'Shift+Escape')).act, 'antes', 'foco');
 });
 prueba('esc-3', 'con un editor abierto, Esc lo cancela; el segundo Esc sale', async (b) => {
-  const p = await abrir(b, {});
+  const p = await abrir(b, { attrs: TE0 });
   await celda(p, 0, 0);
   await tecla(p, 'F2');
   await p.keyboard.type('Z');
@@ -141,18 +151,18 @@ prueba('esc-3', 'con un editor abierto, Esc lo cancela; el segundo Esc sale', as
   igual(e.act, 'guardar', 'segundo Esc');
 });
 prueba('esc-4', 'Esc salta controles deshabilitados, ocultos y con tabindex=-1', async (b) => {
-  const p = await abrir(b, { despues: '<button id="d1" disabled>x</button><span style="display:none"><button id="d2">x</button></span><button id="d3" tabindex="-1">x</button><fieldset disabled><input id="d4"></fieldset><a id="enlace" href="#x">ir</a>' });
+  const p = await abrir(b, { attrs: TE0, despues: '<button id="d1" disabled>x</button><span style="display:none"><button id="d2">x</button></span><button id="d3" tabindex="-1">x</button><fieldset disabled><input id="d4"></fieldset><a id="enlace" href="#x">ir</a>' });
   await celda(p, 0, 0);
   igual((await tecla(p, 'Escape')).act, 'enlace', 'foco');
 });
 prueba('esc-5', 'sin controles después, Esc suelta el foco (al body)', async (b) => {
-  const p = await abrir(b, { despues: '' });
+  const p = await abrir(b, { attrs: TE0, despues: '' });
   await celda(p, 0, 0);
   const e = await tecla(p, 'Escape');
   igual([e.act, e.dentro], ['BODY'.toLowerCase(), null], 'foco');
 });
 prueba('esc-6', 'Esc en una fila de grupo también sale', async (b) => {
-  const p = await abrir(b, { filas: 4, cols: '<edit-th field="grupo" type="Text">Grupo</edit-th><edit-th field="codigo" type="Text">Código</edit-th>' });
+  const p = await abrir(b, { attrs: TE0, filas: 4, cols: '<edit-th field="grupo" type="Text">Grupo</edit-th><edit-th field="codigo" type="Text">Código</edit-th>' });
   await p.evaluate(() => document.getElementById('t').GroupBy(['grupo']));
   await p.waitForTimeout(100);
   const e0 = await celda(p, 0, 0);
@@ -163,7 +173,7 @@ prueba('esc-6', 'Esc en una fila de grupo también sale', async (b) => {
   igual(e.act, 'guardar', `foco (desde ${dentro})`);
 });
 prueba('esc-7', 'Esc no lo usa una tabla dentro de otra pantalla que cierra con Esc (el Esc no se propaga)', async (b) => {
-  const p = await abrir(b, {});
+  const p = await abrir(b, { attrs: TE0 });
   await p.evaluate(() => { window.__cerrar = 0; document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) window.__cerrar++; }); });
   await celda(p, 0, 0);
   await tecla(p, 'Escape');
@@ -296,7 +306,7 @@ prueba('te-13', 'tab-exit: tabla vacía, Tab entra al host y el siguiente Tab si
   if (e.act !== 'guardar' && e.dentro == null) throw new Fallo('el foco se quedó atorado: ' + JSON.stringify(e));
 });
 prueba('esc-8', 'dentro de un <dialog> modal, Esc va al siguiente control del diálogo y no a uno de fuera', async (b) => {
-  const p = await abrir(b, { antes: '<input id="antes"><dialog id="dlg"><input id="d-antes">', despues: '<button id="d-ok">Aceptar</button></dialog><button id="guardar">Guardar</button>' });
+  const p = await abrir(b, { attrs: TE, antes: '<input id="antes"><dialog id="dlg"><input id="d-antes">', despues: '<button id="d-ok">Aceptar</button></dialog><button id="guardar">Guardar</button>' });
   await p.evaluate(() => document.getElementById('dlg').showModal());
   await celda(p, 0, 0);
   igual((await tecla(p, 'Escape')).act, 'd-ok', 'foco');
@@ -309,7 +319,7 @@ prueba('te-15', 'tab-exit: un focus() desde código no entra a la primera celda 
   igual([e.f, e.c], [1, 2], 'celda');
   igual(await p.evaluate(() => window.__ev.filter(x => x === 'entercell').length), 1, 'entercell');
 });
-prueba('te-14', 'FocusOut(dir) saca el foco desde código', async (b) => {
+prueba('te-14', 'FocusOut(dir) saca el foco desde código (también sin tab-exit)', async (b) => {
   const p = await abrir(b, {});
   await celda(p, 0, 0);
   await p.evaluate(() => document.getElementById('t').FocusOut(-1));

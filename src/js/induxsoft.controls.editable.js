@@ -9837,7 +9837,7 @@ class EditTable extends HTMLElement
         tr = (tr.isConnected ? tr : this._f6FilaDeGrupo(tr._f6Grupo.pathKey)) ?? tr;
         const g = tr._f6Grupo;
         const ctrl = (e.ctrlKey || e.metaKey);
-        if (e.key === 'Escape' && !ctrl && !e.altKey) { e.preventDefault(); e.stopPropagation(); this._teSalir?.(e.shiftKey ? -1 : 1); return; }   // TE
+        if (e.key === 'Escape' && !ctrl && !e.altKey && this._teActivo?.()) { e.preventDefault(); e.stopPropagation(); this._teSalir(e.shiftKey ? -1 : 1); return; }   // TE
         if (e.key === 'Tab' && e.ctrlKey && !e.altKey && !e.metaKey && this._teActivo?.()) { e.preventDefault(); e.stopPropagation(); this._teSalir(e.shiftKey ? -1 : 1); return; }   // TE
         let hecho = true;
         switch (e.key)
@@ -13257,11 +13257,11 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
     // ===== RB: fin
 
     // ===== TE (beta.9): salir de la rejilla con el teclado =====
-    // Sin atributo solo cambia Esc, que antes no hacía nada en una celda:
+    // Sin atributo no cambia nada (ni Esc: dos Esc seguidos cerrarían un modal o una pantalla que se cierra con Esc).
+    // Con tab-exit="true" en la tabla, o data-et-tab-exit="true" en un ancestro (p. ej. <html>), como en las hojas de cálculo:
     // - Esc en una celda, fuera de edición, suelta el foco al siguiente control de la página; Mayús+Esc, al anterior.
-    //   El Esc sigue sin llegar a la página (como antes): una pantalla que se cierra con Esc no se cierra desde la rejilla.
-    //   Con un editor abierto, Esc lo cancela como siempre (el segundo Esc sale); con el menú de columnas abierto, lo cierra.
-    // Con tab-exit="true" en la tabla, o data-et-tab-exit="true" en un ancestro (p. ej. <body>), cambia lo que hace Tab:
+    //   El Esc sigue sin llegar a la página: el primer Esc no cierra la pantalla, pero el segundo ya lo atiende el control
+    //   al que salió. Con un editor abierto, Esc lo cancela como siempre; con el menú de columnas abierto, lo cierra.
     // - la tabla es una parada de Tab (tabindex="0" en el host si no trae uno): al llegar con Tab entra a la celda actual,
     //   o a la primera;
     // - Mayús+Tab va a la izquierda (antes iba a la derecha, igual que Tab);
@@ -13357,7 +13357,7 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         const k = e.key;
         if (k === 'Escape')
         {
-            if (e.ctrlKey || e.altKey || e.metaKey) return false;
+            if (e.ctrlKey || e.altKey || e.metaKey || !this._teActivo()) return false;
             if (this._f3MenuAbierto?.()) return false;
             e.preventDefault(); e.stopPropagation();
             this._teSalir(e.shiftKey ? -1 : 1);
