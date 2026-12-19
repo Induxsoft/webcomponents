@@ -49,6 +49,13 @@ Herramientas (y `tests/VERSIONES.md`, el resultado de correr el banco con las ve
   `induxsoft.controls.js`, `formula` y el motor `EditTable.Formula`). Usa **puppeteer-core** (no es dependencia del
   repo: `npm i --prefix /tmp/wc-test puppeteer-core`; `WC_TEST_DIR` si está en otra carpeta) y Chrome (`CHROME`, por
   omisión `/usr/bin/google-chrome`). Sale con 1 si alguna falla.
+- `node tests/foco/run.mjs [--src <editable.js>] [--filtro <id>]`: salir de la rejilla con el teclado (2.0.0-beta.9):
+  Esc y Mayús+Esc sin atributo, y `tab-exit` (parada de Tab, Mayús+Tab, salida en los bordes, Ctrl+Tab, `row-buttons`,
+  secuencia de captura, `<dialog>` modal, `focus()` desde código). Las pruebas `igual-*` fijan lo que Tab hacía antes y
+  deben pasar también con beta.8. Contra la referencia de beta.8, el banco da 8 escenarios distintos, todos en un paso
+  con Esc fuera de edición, que antes no hacía nada (`tipos/noeditable`, `tipos/noeditable-formato`, `tipos/badges-col`,
+  `tipos/todos-los-tipos`, `edicion/cancelar-escape`, `teclado/teclas-ignoradas`, `teclado/tecla-con-modificadores`,
+  `defectos/ctrl-c-edita`); los otros 278 salen iguales.
 - `node tests/inputkey/run.mjs [--src <induxsoft.controls.js>] [--filtro <id>] [--verbose]`: pruebas unitarias con
   aserciones de InputKey (`<input-key>`), aparte del banco: Esc, «Cancelar», selección automática, codificación del
   texto y búsquedas simultáneas (IK-1 a IK-5), con datos ficticios y el servidor simulado en la página. Sale con 1 si

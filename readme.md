@@ -295,6 +295,15 @@ ___
    - La barra se oculta cuando la tabla es de solo lectura o está deshabilitada (`readonly`, `disabled`, `<fieldset disabled>`, o la compuerta `when` de `element.client.js`) y no se imprime.
    - **row-add-text** / **row-delete-text**: textos de los botones (def. «Agregar renglón» / «Quitar renglón»; p. ej. «Agregar herramienta»). **row-buttons-hint**: texto de ayuda (`""` lo oculta).
    - Métodos **AddRowFromButton()** y **DeleteRowFromButton()** (lo mismo que los botones) y propiedad **RowButtons** (encender o apagar después de cargar). Sin el atributo no se dibuja nada.
+ - **Salir de la rejilla con el teclado** (2.0.0-beta.9, `EditTable.features` incluye `'tabexit'`; pruebas: `node tests/foco/run.mjs`):
+   - **Esc** (siempre, sin atributo): en una celda que no se está editando, suelta el foco al siguiente control de la página; **Mayús+Esc**, al anterior. Con un editor abierto, Esc lo cancela como siempre (el segundo Esc sale). El Esc no llega a la página, como antes: una pantalla que se cierra con Esc no se cierra desde la rejilla. Antes Esc en una celda no hacía nada. Se saltan los controles deshabilitados, ocultos y con `tabindex="-1"`; dentro de un `<dialog>` modal, solo cuenta lo del diálogo; si no hay nada después, el foco se suelta.
+   - **tab-exit**: (opcional) `true` cambia lo que hace Tab, como en las hojas de cálculo. También se activa con `data-et-tab-exit="true"` en un ancestro (por ejemplo `<html>` o `<body>`); `tab-exit="false"` en una tabla la deja como antes. Se lee al cargar; la propiedad **TabExit** lo cambia después.
+     - La tabla es una parada de Tab (`tabindex="0"` en el host si no trae uno): al llegar con Tab o Mayús+Tab entra a la celda donde estaba, o a la primera. Un `focus()` desde código no entra a ninguna celda.
+     - **Mayús+Tab** va a la izquierda y sube de renglón (antes iba a la derecha, igual que Tab).
+     - **Tab** en la última celda del último renglón sale al siguiente control. Antes bajaba y agregaba un renglón vacío; los renglones se siguen agregando con flecha abajo en el último. **Mayús+Tab** en la primera celda del primer renglón sale al anterior. Con secuencia de captura (`tab-order`, `tab-skip`), lo mismo en su última y su primera celda. Con `row-buttons`, Mayús+Tab desde la primera celda pasa por sus botones.
+     - **Ctrl+Tab** y **Ctrl+Mayús+Tab** salen al siguiente y al anterior desde cualquier celda, donde el navegador entrega esas teclas a la página (WebView2 sí; Chrome y Firefox las usan para cambiar de pestaña). En un memo, Ctrl+Tab sigue confirmando y pasando a la celda siguiente.
+     - Al salir se confirma la edición abierta; si no se puede (validación), el foco se queda en la celda.
+   - Método **FocusOut(dir)**: saca el foco hacia el siguiente control (`1`) o el anterior (`-1`), como Esc.
 
 #### Atributos de las columnas del componente:
  - **type**: (opcional, def: Text) Tipo de celda: Text,Number,Date,DateTime,Memo,Check,Select,Custom,NoEditable (def:Text).

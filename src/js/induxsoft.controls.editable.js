@@ -13303,6 +13303,7 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
             const add = (t, fn, cap) => HTMLElement.prototype.addEventListener.call(this, t, fn, cap);
             add('pointerdown', () => { this._tePulsando = true; setTimeout(() => { this._tePulsando = false; }, 0); }, true);
             add('focus', (e) => this._teFocoHost(e), false);
+            EditTable._teOirTab(this.ownerDocument);
             // Mayús+Tab desde el primer botón de renglones (row-buttons) dejaría el foco en el host: sale de una vez.
             this._shadow?.addEventListener('keydown', (e) => {
                 if (e.key !== 'Tab' || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || !this._teActivo()) return;
@@ -13315,12 +13316,25 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         if (on && !this.hasAttribute('tabindex')) { this.setAttribute('tabindex', '0'); this._teHostTab = true; }
         else if (!on && this._teHostTab) { this.removeAttribute('tabindex'); this._teHostTab = false; }
     }
+    // Un focus() desde código no entra a la celda (queda como antes: NavTo decide); solo el que llega con Tab.
+    static _teDocs = new WeakSet();
+    static _teTab = false;
+    static _teOirTab(doc)
+    {
+        if (!doc || EditTable._teDocs.has(doc)) return;
+        EditTable._teDocs.add(doc);
+        doc.addEventListener('keydown', (e) => {
+            if (e.key !== 'Tab') return;
+            EditTable._teTab = true;
+            setTimeout(() => { EditTable._teTab = false; }, 0);
+        }, true);
+    }
     // El host recibió el foco (Tab o Mayús+Tab desde fuera, sin una celda enfocada adentro): entra a la celda.
     _teFocoHost(e)
     {
         if (e.target !== this || !this._shadow || this._shadow.activeElement) return;
         if (!this._teActivo()) return;
-        if (this._tePulsando) return;
+        if (this._tePulsando || !EditTable._teTab) return;
         const r = e.relatedTarget;
         if (r === this || (r && this._shadow.contains(r))) { this._teSalir(-1); return; }   // desde adentro, hacia atrás
         const sel = this.EdiTable.GetSelector();

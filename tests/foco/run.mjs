@@ -47,7 +47,7 @@ ${o.despues ?? '<button id="guardar" type="button">Guardar</button> <button id="
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var t = document.getElementById('t');
-  ['cellfocus', 'rowchanged', 'lostfocus'].forEach(function (n) { t.addEventListener(n, function () { window.__ev.push(n); }); });
+  ['beforecellfocus', 'entercell', 'rowchanged', 'lostfocus'].forEach(function (n) { t.addEventListener(n, function () { window.__ev.push(n); }); });
 });
 </script>
 </body></html>`;
@@ -300,6 +300,14 @@ prueba('esc-8', 'dentro de un <dialog> modal, Esc va al siguiente control del di
   await p.evaluate(() => document.getElementById('dlg').showModal());
   await celda(p, 0, 0);
   igual((await tecla(p, 'Escape')).act, 'd-ok', 'foco');
+});
+prueba('te-15', 'tab-exit: un focus() desde código no entra a la primera celda (NavTo decide, como antes)', async (b) => {
+  const p = await abrir(b, { attrs: TE });
+  await p.evaluate(() => { window.__ev = []; const t = document.getElementById('t'); t.focus(); t.NavTo(1, 2); });
+  await p.waitForTimeout(80);
+  const e = await est(p);
+  igual([e.f, e.c], [1, 2], 'celda');
+  igual(await p.evaluate(() => window.__ev.filter(x => x === 'entercell').length), 1, 'entercell');
 });
 prueba('te-14', 'FocusOut(dir) saca el foco desde código', async (b) => {
   const p = await abrir(b, {});
