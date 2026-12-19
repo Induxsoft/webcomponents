@@ -323,6 +323,7 @@ Todo es opcional: sin estos atributos la tabla se comporta como antes. Página d
   - Las **filas vacías** (sin valores, o solo con el `default` de sus columnas) no se envían; las columnas `formula` se envían con su valor al día. Si al cargar no hay filas, la tabla deja una vacía para empezar a capturar; con *AutoAddRow* (por omisión) la flecha abajo en la última fila agrega otra, **sin límite**.
   - **disabled** (en la tabla o en un `<fieldset disabled>`): de solo lectura y fuera del envío. **readonly** (se lee al cargar): de solo lectura, pero sí se envía. **form.reset()** regresa las filas con que se cargó.
   - Propiedad **FormRows** (solo lectura): las filas tal como se enviarían. Propiedad **form**: el formulario asociado.
+- **SetLookupDefaults(field, attrs)** (2.0.0-beta.8): completa los atributos de una columna Lookup que el `edit-th` no declaró (`data-source`, `data-text`, `columns`, `empty-search`…), para que un cliente los derive del modelo (lo usa `element.client.js` 0.3). Lo declarado gana; devuelve los nombres que puso o `null` si `field` no es Lookup.
 - **Columna de búsqueda** `edit-th type="Lookup"`:
   - **data-source**: endpoint con `@search` (la misma convención que *InputKey*: el texto va codificado y en minúsculas salvo `search-case="keep"`), o **data-source-array** con los registros en JSON.
   - **data-key**: (def: el `field`) campo del registro que se guarda en `field`. **data-search**: (def: data-key) campo en que se busca. **data-text**: descripción que muestra la lista.
