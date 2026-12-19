@@ -13054,6 +13054,24 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         this._dcProgramado = true;
         queueMicrotask(() => { this._dcProgramado = false; this._dcActualizarValor(); });
     }
+    /** Completa los atributos de una columna Lookup que la vista no declaró (p. ej. data-source, data-text, columns,
+     *  empty-search), para que un cliente como element.client.js los derive del modelo. Lo declarado en el edit-th gana.
+     *  Devuelve los nombres que puso, o null si field no es una columna Lookup. */
+    SetLookupDefaults(field, attrs)
+    {
+        const col = (this.Columns ?? []).find(c => c?.field === field);
+        const info = col ? this._dcInfo.get(col)?.lookup : null;
+        if (!info) return null;
+        const puestos = [];
+        Object.entries(attrs ?? {}).forEach(([k, v]) => {
+            if (v == null || info.th.hasAttribute(k)) return;
+            if (k === 'data-source' && info.th.hasAttribute('data-source-array')) return;
+            info.th.setAttribute(k, String(v));
+            puestos.push(k);
+        });
+        if (puestos.length && info.ik) { info.ik.remove(); info.ik = null; }   // el input-key interno se vuelve a crear con lo nuevo
+        return puestos;
+    }
     /** Valor que envía al formulario (lo mismo que recibe el servidor): arreglo de filas. */
     get FormRows() { return this._dcFilas(); }
     get form() { return this._dcInternals?.form ?? null; }
@@ -13203,10 +13221,12 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
     {
         if (this._rbSoloLectura() || !this.AutoAddRow || this.ShowAsTree) return false;
         if (this.Editing) { const input = this.EdiTable.GetInput(); if (input) this.ConfirmEdit(input.closest('td')); }
-        const n = this.DataArray?.length ?? 0;
+        // Un renglón nuevo existe en la tabla antes que en DataArray (se crea su objeto al capturar): se cuentan los tr.
+        const n = this.DataArray?.length ?? 0, trs = this.TRCount();
+        if (trs > n && trs > 0) { this._rbEnfocar(trs - 1); this._rbEstado(); return true; }
         if (n > 0 && this._rbFilaVacia(this.DataArray[n - 1]) && this.GetTrByIndex(n - 1)) { this._rbEnfocar(n - 1); this._rbEstado(); return true; }
         this.AddRow();
-        this._rbEnfocar((this.DataArray?.length ?? 1) - 1);
+        this._rbEnfocar(this.TRCount() - 1);
         this._dcProgramar?.();
         this._rbEstado();
         return true;
