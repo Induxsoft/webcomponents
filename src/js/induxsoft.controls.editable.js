@@ -909,7 +909,7 @@ class EditTable extends HTMLElement
     _dataArrayBackup = null;
     _sorTable=true;
     // F1: versión y funciones disponibles (R6). La lista se llena en las fases siguientes.
-    static version = "2.0.0-beta.7";   // captura declarativa (name, Lookup, formula, rutas, rowchange); integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
+    static version = "2.0.0-beta.8";   // row-buttons (barra de agregar y quitar renglón), empty-search en Lookup, show-option-text y Enter en Select; captura declarativa (name, Lookup, formula, rutas, rowchange); integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
     static features = [];
 
     constructor()
@@ -1291,6 +1291,7 @@ class EditTable extends HTMLElement
             this._f8bIniciar();   // F8b: variables --et-* en el CSSOM y theme/palette/striped/density
             this._impIniciar();   // Impresión: sin scroll ni recorte (regla en el CSSOM, no cambia el texto de los <style>)
             this._dcIniciar();   // DC: formulario (name, data-form-format, reset, disabled) y fila vacía para capturar
+            this._rbIniciar();   // RB: botones visibles de agregar y quitar renglón (row-buttons)
         }
         this._f1Inicializada = true;
         // F1 (C11): si lo sacaron del documento antes de inicializarse, no deja nada activo.
@@ -2417,8 +2418,11 @@ class EditTable extends HTMLElement
                         e.stopPropagation();
                         break
                     case "Enter":
-                        if (e.ctrlKey)
+                        // Enter confirma como en las columnas de texto (Vika: «Enter no confirma el Select»; solo Tab o un
+                        // clic lo hacían). Con la lista nativa abierta, Enter lo atiende la lista y no llega aquí.
+                        if (!e.altKey && !e.metaKey && !e.shiftKey)
                         {
+                            e.preventDefault();
                             _current.NavRight(input.closest('td'));
                             e.stopPropagation();
                         }
@@ -3151,6 +3155,13 @@ class EditTable extends HTMLElement
 
         if (clear)
             text="";
+        // SO: con show-option-text la celda muestra el texto; el editor se abre con la llave guardada.
+        if (!clear && f1ConValorActual && columnDef.type == this.EdiTable.Const.Columns.Types.Select && columnDef.keyfield == undefined && String(columnDef['show-option-text'] ?? '').trim().toLowerCase() === 'true')
+        {
+            const fila = this.DataArray[this.RowIndexOfTd(td)];
+            const k = (fila ? EditTable._dcCampoCI(fila, columnDef.field) : undefined);
+            if (k != null && typeof k !== 'object') text = String(k);
+        }
         
         selector.style.display = 'none';
 
@@ -3701,6 +3712,7 @@ class EditTable extends HTMLElement
     SetTdValue=(td, value, valideEncode=false, coldef=null)=>
     {
         if(!coldef) coldef = this.GetColumnDefOfTd(td);
+        value = this._soTexto(coldef, value);   // SO: show-option-text (Select sin keyfield muestra el texto de options)
         if (this._f8bMarcas) this._f8bTd(td, value, coldef);   // F8b: et-num / et-neg (solo con tema)
         value = this._f2Presentar(coldef, value);   // F2: máscara, decimal del locale y date-display (solo visual)
 
@@ -3729,6 +3741,19 @@ class EditTable extends HTMLElement
             td.appendChild(cellContent);
         }
         //td.innerHTML = value;
+    }
+    // SO (opcional, por columna): un Select sin keyfield guarda la llave en field y la celda mostraba la llave (el número de
+    // un estado). Con show-option-text="true" la celda muestra el texto de options; el dato y el envío siguen siendo la
+    // llave. Sin el atributo, igual que siempre. El selector y el editor de la celda no pasan por aquí.
+    _soTexto(coldef, value)
+    {
+        if (!coldef || coldef.keyfield != undefined || String(coldef['show-option-text'] ?? '').trim().toLowerCase() !== 'true') return value;
+        if (String(coldef.type ?? '').toLowerCase() !== 'select' || value == null || typeof value === 'object') return value;
+        let o = coldef.options;
+        if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { return value; } }
+        if (!o || typeof o !== 'object') return value;
+        const k = String(value);
+        return Object.hasOwn(o, k) ? String(o[k]) : value;
     }
     _setRowSizes(cellContent,coldef)
     {
@@ -12875,7 +12900,7 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         ik.setAttribute('data-key', info.key);
         ik.setAttribute('data-search', th.getAttribute('data-search') ?? info.key);
         ik.setAttribute('autoselect', th.getAttribute('autoselect') ?? 'exact');
-        ['data-source', 'data-source-array', 'data-text', 'columns', 'colcaptions', 'search-case', 'request-timeout', 'strict',
+        ['data-source', 'data-source-array', 'data-text', 'columns', 'colcaptions', 'search-case', 'request-timeout', 'strict', 'empty-search',
          'box-title-text', 'box-placeholder-text', 'box-nodata-text', 'theme', 'palette', 'density', 'texts']
             .forEach(a => { if (th.hasAttribute(a)) ik.setAttribute(a, th.getAttribute(a)); });
         this._shadow.appendChild(ik);
@@ -13040,6 +13065,7 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
     formDisabledCallback(disabled)
     {
         this._dcDeshabilitada = !!disabled;
+        if (this._f1Inicializada) queueMicrotask(() => this._rbEstado());   // RB: la barra se oculta o vuelve
         if (!this._f1Inicializada || !this._dcNombre()) return;
         this.ReadOnly = !!disabled || (this.hasAttribute('readonly') && !this._f1EsFalso(this.getAttribute('readonly')));
         if (disabled && this.Editing) { const input = this.EdiTable.GetInput(); if (input) this.ConfirmEdit(input.closest('td')); }
@@ -13054,6 +13080,155 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         this._dcActualizarValor();
     }
     // ===== DC: fin
+
+    // ===== RB: botones visibles para agregar y quitar renglones (row-buttons) =====
+    // Opt-in: sin row-buttons (o con row-buttons="false") no se dibuja nada ni cambia nada. Con row-buttons="true" pinta,
+    // arriba de la tabla, la barra de acciones de los detalles de V12 (ventas: «Agregar» / «Remover»): un texto de ayuda a
+    // la izquierda y dos botones a la derecha. Agregar va al último renglón si ya está vacío o agrega uno al final y lo
+    // enfoca; Quitar borra el renglón actual (el mismo camino que Ctrl+Supr: BeforeRowDelete, RowDeleted, totales y
+    // datachange). La barra se oculta si la tabla es de solo lectura o está deshabilitada (también por <fieldset
+    // disabled> o por la compuerta when de element.client.js); Agregar respeta AutoAddRow y Quitar AutoDelRow.
+    // Textos: row-add-text, row-delete-text y row-buttons-hint ("" lo oculta). Se lee al inicializar; la propiedad
+    // RowButtons lo cambia después.
+    static { this.features.push('rowbuttons'); }
+    _rbActiva = false;
+    _rbBarra = null;
+    _rbEstiloEl = null;
+    get RowButtons() { return this._rbActiva; }
+    set RowButtons(v) { this._rbActiva = this._f5Bool(v); if (this._f1Inicializada) this._rbAplicar(); }
+    _rbIniciar()
+    {
+        try
+        {
+            if (!this.hasAttribute('row-buttons')) return;
+            this._rbActiva = this._f5Bool(this.getAttribute('row-buttons'));
+            this._rbAplicar();
+        }
+        catch (e) { console.error('EditTable RB: error al inicializar', e); }
+    }
+    static _rbIconoMas = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 2a.75.75 0 0 1 .75.75v4.5h4.5a.75.75 0 0 1 0 1.5h-4.5v4.5a.75.75 0 0 1-1.5 0v-4.5h-4.5a.75.75 0 0 1 0-1.5h4.5v-4.5A.75.75 0 0 1 8 2"/></svg>';
+    static _rbIconoQuitar = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>';
+    _rbEstilo()
+    {
+        if (this._rbEstiloEl || !this._shadow) return;
+        const st = document.createElement('style');
+        st.setAttribute('data-et', 'rb');
+        st.textContent = `
+            .et-row-bar{ display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:2px 8px; box-sizing:border-box; border:1px solid var(--et-border, var(--et-t-border, #DEE2E6)); border-bottom:0; background:var(--et-bg, var(--et-t-bg, transparent)); color:var(--et-fg, var(--et-t-fg, inherit)); font-family:var(--et-font, var(--et-t-font, inherit)); font-size:var(--et-font-size, var(--et-t-font-size, .875rem)); }
+            .et-row-bar[hidden]{ display:none !important; }
+            .et-row-hint{ flex:1 1 auto; min-width:0; color:var(--et-muted-fg, var(--et-t-muted-fg, #6C757D)); font-size:.85em; }
+            .et-row-btn{ display:inline-flex; align-items:center; gap:.35em; padding:3px 8px; border:1px solid transparent; border-radius:0; background:transparent; color:inherit; font:inherit; cursor:pointer; line-height:1.4; }
+            .et-row-btn:hover:not(:disabled){ background:var(--et-header-bg, var(--et-t-header-bg, #F1F3F5)); border-color:var(--et-border, var(--et-t-border, #DEE2E6)); }
+            .et-row-btn:focus-visible{ outline:2px solid var(--et-accent, var(--et-t-accent, #3D75DD)); outline-offset:1px; }
+            .et-row-btn:disabled{ opacity:.45; cursor:default; }
+            .et-row-btn.et-row-del:hover:not(:disabled){ color:var(--et-error, var(--et-t-error, #B3261E)); }
+            @media print{ .et-row-bar{ display:none !important; } }`;
+        this._shadow.appendChild(st);
+        this._rbEstiloEl = st;
+    }
+    _rbAplicar()
+    {
+        if (!this._table || !this._shadow) return;
+        if (!this._rbActiva) { if (this._rbBarra) this._rbBarra.remove(); return; }
+        this._rbEstilo();
+        if (!this._rbBarra)
+        {
+            const b = document.createElement('div');
+            b.className = 'et-row-bar';
+            b.setAttribute('role', 'toolbar');
+            b.setAttribute('aria-label', 'Renglones');
+            const ayuda = document.createElement('span');
+            ayuda.className = 'et-row-hint';
+            const txt = this.getAttribute('row-buttons-hint');
+            ayuda.textContent = (txt ?? 'Flecha abajo en el último renglón agrega otro; Ctrl+Supr quita el renglón actual.');
+            if (ayuda.textContent.trim() === '') ayuda.hidden = true;
+            const boton = (cls, icono, texto, titulo, fn) => {
+                const x = document.createElement('button');
+                x.type = 'button';
+                x.className = 'et-row-btn ' + cls;
+                x.title = titulo;
+                x.innerHTML = icono;
+                const s = document.createElement('span'); s.textContent = texto; x.appendChild(s);
+                // mousedown sin preventDefault quitaría el foco de la celda antes del clic; así «Quitar» sabe cuál es la actual
+                x.addEventListener('mousedown', (e) => e.preventDefault());
+                x.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+                return x;
+            };
+            this._rbAgregarBtn = boton('et-row-add', EditTable._rbIconoMas, this.getAttribute('row-add-text') ?? 'Agregar renglón', 'Agregar un renglón al final (también: flecha abajo en el último renglón)', () => this.AddRowFromButton());
+            this._rbQuitarBtn = boton('et-row-del', EditTable._rbIconoQuitar, this.getAttribute('row-delete-text') ?? 'Quitar renglón', 'Quitar el renglón actual (también: Ctrl+Supr)', () => this.DeleteRowFromButton());
+            b.append(ayuda, this._rbAgregarBtn, this._rbQuitarBtn);
+            this._rbBarra = b;
+            // el renglón actual cambia al moverse por la tabla: «Quitar» se habilita solo si hay uno
+            // (en captura: las celdas detienen la propagación del clic; el estado se lee cuando la tabla ya movió el selector)
+            const tarde = () => setTimeout(() => this._rbEstado(), 0);
+            ['focusin', 'click', 'keydown'].forEach(n => this._shadow.addEventListener(n, tarde, true));
+            super.addEventListener('datachange', () => this._rbEstado());
+        }
+        const cont = this._table.parentElement;
+        if (!this._rbBarra.isConnected && cont && cont.parentNode)
+            cont.parentNode.insertBefore(this._rbBarra, (this._f6Panel && this._f6Panel.parentNode === cont.parentNode) ? this._f6Panel : cont);
+        this._rbEstado();
+    }
+    _rbSoloLectura()
+    {
+        return !!this.ReadOnly || this._dcEstaDeshabilitada() || (this.hasAttribute('disabled') && !this._f1EsFalso(this.getAttribute('disabled')));
+    }
+    _rbEstado()
+    {
+        const b = this._rbBarra;
+        if (!b) return;
+        const ro = this._rbSoloLectura();
+        b.hidden = ro;
+        if (ro) return;
+        this._rbAgregarBtn.disabled = !this.AutoAddRow;
+        this._rbQuitarBtn.disabled = !this.AutoDelRow || this.CurrentRowIndex() < 0 || !(this.DataArray?.length);
+    }
+    _rbFilaVacia(fila)
+    {
+        if (fila == null || typeof fila !== 'object') return true;
+        const defs = new Map();
+        this.Columns.forEach(c => { if (c?.field != undefined && c.default != undefined && !defs.has(c.field)) defs.set(c.field, String(c.default)); });
+        // como en el envío: no cuentan las columnas calculadas (formula) ni las de solo lectura (las llena el cliente)
+        const calc = new Set(this.Columns.filter(c => c?.field != undefined && (this._dcInfo?.get(c)?.formula || (c.readonly !== undefined && !this._f1EsFalso(String(c.readonly))))).map(c => c.field));
+        return !EditTable._dcHojas(fila).some(([k, v]) => !calc.has(k) && !this._dcEsVacio(v) && !(defs.has(k) && String(v) === defs.get(k)));
+    }
+    _rbEnfocar(i)
+    {
+        const tr = this.GetTrByIndex(i);
+        const td = tr?.querySelector('td:not(.hidde-col):not(.et-sel-col)');
+        if (td) this.CellFocus(td);
+    }
+    /** Botón «Agregar renglón»: si el último renglón ya está vacío lo enfoca; si no, agrega uno al final y lo enfoca. */
+    AddRowFromButton = () =>
+    {
+        if (this._rbSoloLectura() || !this.AutoAddRow || this.ShowAsTree) return false;
+        if (this.Editing) { const input = this.EdiTable.GetInput(); if (input) this.ConfirmEdit(input.closest('td')); }
+        const n = this.DataArray?.length ?? 0;
+        if (n > 0 && this._rbFilaVacia(this.DataArray[n - 1]) && this.GetTrByIndex(n - 1)) { this._rbEnfocar(n - 1); this._rbEstado(); return true; }
+        this.AddRow();
+        this._rbEnfocar((this.DataArray?.length ?? 1) - 1);
+        this._dcProgramar?.();
+        this._rbEstado();
+        return true;
+    }
+    /** Botón «Quitar renglón»: borra el renglón actual. En una tabla de formulario (name) deja uno vacío si no queda ninguno. */
+    DeleteRowFromButton = () =>
+    {
+        if (this._rbSoloLectura() || !this.AutoDelRow) return false;
+        const row = this.CurrentRowIndex();
+        if (row < 0) return false;
+        if (this.Editing) { const input = this.EdiTable.GetInput(); if (input) input.remove(); this.Editing = false; }
+        const col = Math.max(0, this.CurrentColIndex());
+        if (!this.DeleteRow(row)) return false;
+        const n = this.DataArray?.length ?? 0;
+        if (n === 0 && this._dcNombre() && this.AutoAddRow && this.Columns.length && !this.ShowAsTree) this.InsertRow(undefined, true);
+        const m = this.DataArray?.length ?? 0;
+        if (m > 0) { try { this.NavTo(Math.min(row, m - 1), col); } catch (e) { this._rbEnfocar(Math.min(row, m - 1)); } }
+        this._dcProgramar?.();
+        this._rbEstado();
+        return true;
+    }
+    // ===== RB: fin
 }
 
 customElements.define('edit-table', EditTable);

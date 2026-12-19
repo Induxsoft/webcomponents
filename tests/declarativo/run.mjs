@@ -98,6 +98,22 @@ async function nuevaPagina(browser, { forzarAbierto = true } = {})
       return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(r) });
     }
     if (u.pathname === '/demo/anidado.html') return req.respond({ status: 200, contentType: TIPOS['.html'], body: PAGINA_ANIDADA });
+    if (u.pathname === '/demo/select.html')
+    {
+      const html = '<!doctype html><meta charset=utf-8><script src="/src/js/induxsoft.controls.js"></script><script src="/src/js/induxsoft.controls.editable.js"></script>'
+        + '<form id="venta"><edit-table id="renglones" name="filas" data=\'[{"n":"x","e":1},{"n":"y","e":"2"}]\'><edit-thead><edit-tr><edit-th field="n" type="Text">N</edit-th>'
+        + '<edit-th field="e" type="Select" show-option-text="true" options=\'{"1":"Activo","2":"Baja"}\'>Estado</edit-th><edit-th field="s" type="Select" options=\'{"1":"Uno"}\'>Sin</edit-th></edit-tr></edit-thead></edit-table></form>';
+      return req.respond({ status: 200, contentType: TIPOS['.html'], body: html });
+    }
+    if (u.pathname === '/demo/botones.html')
+    {
+      // La misma página con row-buttons (botones visibles de agregar y quitar renglón).
+      const html = fs.readFileSync(path.join(REPO, 'src/demo-declarativo.html'), 'utf8')
+        .replace('<edit-table id="renglones"', '<edit-table id="renglones" row-buttons="true"')
+        .replace('field="producto" type="Lookup"', 'field="producto" type="Lookup" empty-search="true"')
+        .replaceAll('src="js/', 'src="/src/js/');
+      return req.respond({ status: 200, contentType: TIPOS['.html'], body: html });
+    }
     if (u.pathname === '/demo/solo-editable.html')
     {
       // La misma tabla sin induxsoft.controls.js: el Lookup resuelve sin lista (coincidencia exacta o única).
@@ -656,6 +672,148 @@ try
     igual(r, { filas: 0, keys: [] });
   });
   await p2.close();
+
+  // ---------- row-buttons: botones visibles de agregar y quitar renglón
+  {
+    const p0 = await nuevaPagina(browser);
+    await p0.goto('http://wc.test/src/demo-declarativo.html');
+    await esperar(p0, () => document.getElementById('renglones')?._f1Inicializada === true);
+    await prueba('row-buttons: sin el atributo no hay barra (compatibilidad)', async () => {
+      igual(await p0.evaluate(() => [!!document.getElementById('renglones').shadowRoot.querySelector('.et-row-bar'), document.getElementById('renglones').RowButtons]), [false, false]);
+      ok(await p0.evaluate(() => EditTable.features.includes('rowbuttons')), 'features incluye rowbuttons');
+    });
+    await prueba('empty-search: sin el atributo, F4 con la celda vacía no busca (como antes)', async () => {
+      busquedas.length = 0;
+      await clicCelda(p0, 0, 0);
+      await p0.keyboard.press('F4');
+      await espera(500);
+      igual(busquedas, []);
+      await p0.keyboard.press('Escape');
+    });
+    await p0.close();
+
+    const pb = await nuevaPagina(browser);
+    await pb.goto('http://wc.test/demo/botones.html');
+    await esperar(pb, () => document.getElementById('renglones')?._f1Inicializada === true);
+    const boton = async (cls) => {
+      const box = await pb.evaluate((c) => { const b = document.getElementById('renglones').shadowRoot.querySelector(c); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, cls);
+      await pb.mouse.click(box.x, box.y);
+      await espera(80);
+    };
+    const estado = () => pb.evaluate(() => {
+      const t = document.getElementById('renglones'), sr = t.shadowRoot, b = sr.querySelector('.et-row-bar');
+      return { barra: !!b, oculta: b ? b.hidden : null, agregar: sr.querySelector('.et-row-add')?.disabled, quitar: sr.querySelector('.et-row-del')?.disabled,
+               textos: [...sr.querySelectorAll('.et-row-btn span')].map(x => x.textContent), filas: t.DataArray.length, actual: t.CurrentRowIndex(),
+               antesDeTabla: !!(b && b.nextElementSibling && b.nextElementSibling.contains(sr.querySelector('table'))) };
+    });
+    await prueba('row-buttons: barra arriba de la tabla con Agregar y Quitar; Quitar apagado sin renglón actual', async () => {
+      const e = await estado();
+      igual([e.barra, e.oculta, e.textos, e.agregar, e.quitar, e.filas, e.antesDeTabla], [true, false, ['Agregar renglón', 'Quitar renglón'], false, true, 1, true]);
+    });
+    await prueba('row-buttons: Agregar con el último renglón vacío lo enfoca sin agregar otro', async () => {
+      await boton('.et-row-add');
+      const e = await estado();
+      igual([e.filas, e.actual, e.quitar], [1, 0, false]);
+    });
+    await prueba('row-buttons: Agregar tras capturar agrega un renglón al final y lo enfoca', async () => {
+      await clicCelda(pb, 0, 2);
+      await teclear(pb, '3');
+      await pb.keyboard.press('Enter');
+      await esperar(pb, () => String(document.getElementById('renglones').DataArray[0]?.cantidad) === '3');
+      await boton('.et-row-add');
+      const e = await estado();
+      igual([e.filas, e.actual], [2, 1]);
+    });
+    await prueba('row-buttons: Quitar borra el renglón actual, actualiza el envío y emite datachange', async () => {
+      await pb.evaluate(() => {
+        const t = document.getElementById('renglones');
+        t.DataArray = [{ producto: 'P001', descripcion: 'Uno', cantidad: '1', precio: '10' }, { producto: 'P002', descripcion: 'Dos', cantidad: '2', precio: '20' }, { producto: 'TOR-14', descripcion: 'Tres', cantidad: '3', precio: '30' }];
+        t._printRows();
+        window.__dc = 0; t.addEventListener('datachange', () => window.__dc++);
+      });
+      await clicCelda(pb, 1, 1);
+      await boton('.et-row-del');
+      const r = await pb.evaluate(() => new Promise(res => setTimeout(() => {
+        const t = document.getElementById('renglones');
+        res({ prod: t.DataArray.map(x => x.producto), envia: new FormData(document.getElementById('venta')).getAll('renglones.1.producto'), dc: window.__dc > 0, actual: t.CurrentRowIndex() });
+      }, 60)));
+      igual(r, { prod: ['P001', 'TOR-14'], envia: ['TOR-14'], dc: true, actual: 1 });
+    });
+    await prueba('row-buttons: quitar el único renglón deja uno vacío para capturar', async () => {
+      await pb.evaluate(() => { const t = document.getElementById('renglones'); t.DataArray = [{ producto: 'P001', cantidad: '1' }]; t._printRows(); });
+      await clicCelda(pb, 0, 0);
+      await boton('.et-row-del');
+      const r = await pb.evaluate(() => { const t = document.getElementById('renglones'); return { filas: t.DataArray.length, envio: t.FormRows.length }; });
+      igual(r, { filas: 1, envio: 0 });
+    });
+    await prueba('row-buttons: con disabled (o fieldset disabled) la barra se oculta y vuelve al quitarlo', async () => {
+      await pb.evaluate(() => document.getElementById('detalle').disabled = true);
+      await espera(60);
+      const a = (await estado()).oculta;
+      await pb.evaluate(() => document.getElementById('detalle').disabled = false);
+      await espera(60);
+      const b = (await estado()).oculta;
+      await pb.evaluate(() => { const t = document.getElementById('renglones'); t.setAttribute('disabled', ''); });
+      await espera(60);
+      const c = (await estado()).oculta;
+      await pb.evaluate(() => document.getElementById('renglones').removeAttribute('disabled'));
+      await espera(60);
+      igual([a, b, c, (await estado()).oculta], [true, false, true, false]);
+    });
+    await prueba('empty-search: F4 con la celda vacía del Lookup busca «%» (todos) en vez de pedir texto', async () => {
+      const pe = await nuevaPagina(browser);
+      await pe.goto('http://wc.test/demo/botones.html');
+      await esperar(pe, () => document.getElementById('renglones')?._f1Inicializada === true);
+      busquedas.length = 0;
+      await clicCelda(pe, 0, 0);
+      await pe.keyboard.press('F4');
+      await espera(500);
+      ok(busquedas.includes('%'), 'búsquedas: ' + JSON.stringify(busquedas));
+      await pe.close();
+    });
+    await prueba('row-buttons: textos propios, ayuda vacía y RowButtons=false la quita', async () => {
+      const r = await pb.evaluate(() => new Promise(res => {
+        const t = document.createElement('edit-table');
+        t.setAttribute('name', 'otra'); t.setAttribute('row-buttons', 'true'); t.setAttribute('row-add-text', 'Agregar herramienta');
+        t.setAttribute('row-delete-text', 'Quitar herramienta'); t.setAttribute('row-buttons-hint', '');
+        t.innerHTML = '<edit-thead><edit-tr><edit-th field="a">A</edit-th></edit-tr></edit-thead>';
+        document.getElementById('venta').appendChild(t);
+        setTimeout(() => {
+          const sr = t.shadowRoot;
+          const x = { textos: [...sr.querySelectorAll('.et-row-btn span')].map(s => s.textContent), ayudaOculta: sr.querySelector('.et-row-hint').hidden };
+          t.RowButtons = false;
+          x.despues = !!sr.querySelector('.et-row-bar');
+          t.remove();
+          res(x);
+        }, 60);
+      }));
+      igual(r, { textos: ['Agregar herramienta', 'Quitar herramienta'], ayudaOculta: true, despues: false });
+    });
+    await pb.close();
+  }
+
+  // ---------- Select: show-option-text y Enter
+  {
+    const ps = await nuevaPagina(browser);
+    await ps.goto('http://wc.test/demo/select.html');
+    await esperar(ps, () => document.getElementById('renglones')?._f1Inicializada === true);
+    await ps.evaluate(() => { const t = document.getElementById('renglones'); t.UpdateDataMember(0, 's', '1', true); t.UpdateRow(0); });
+    await prueba('show-option-text: la celda del Select muestra el texto de options y el envío lleva la llave', async () => {
+      igual([await celda(ps, 0, 1), await celda(ps, 1, 1), await celda(ps, 0, 2)], ['Activo', 'Baja', '1']);
+      igual(await ps.evaluate(() => document.getElementById('renglones').FormRows.map(r => String(r.e))), ['1', '2']);
+    });
+    await prueba('Select: Enter confirma la opción (como Tab) y el editor abre con la llave', async () => {
+      await clicCelda(ps, 1, 1);
+      await ps.keyboard.press('Enter');
+      await espera(120);
+      igual(await ps.evaluate(() => document.getElementById('renglones').shadowRoot.querySelector('select')?.value), '2');
+      await ps.keyboard.press('ArrowUp');
+      await ps.keyboard.press('Enter');
+      await espera(150);
+      igual([await ps.evaluate(() => [!!document.getElementById('renglones').shadowRoot.querySelector('select'), String(document.getElementById('renglones').DataArray[1].e)]), await celda(ps, 1, 1)], [[false, '1'], 'Activo']);
+    });
+    await ps.close();
+  }
 
   // ---------- Lookup sin induxsoft.controls.js
   const p4 = await nuevaPagina(browser);
