@@ -10,7 +10,7 @@
 (function ()
 {
     'use strict';
-    var VERSION = '1.0.3';
+    var VERSION = '1.1.0';
     var CONTRACT = '1.0';
     if (typeof window === 'undefined') return;
     var w = window, d = document;
@@ -167,6 +167,7 @@
     {
         if (!name) return '';
         if (/^url\(/.test(name)) return name;
+        if (/^img\(/.test(name)) return 'url' + name.slice(3);   // imagen a color: ver esColor()
         if (ICON_URL[name]) return ICON_URL[name];
         var svg = ICONS[name];
         if (!svg) return '';
@@ -174,7 +175,9 @@
         ICON_URL[name] = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
         return ICON_URL[name];
     }
-    /** Ícono monocromo (máscara con currentColor). size: 16 | 20 | 24 | 32. */
+    /** img(ruta): imagen con sus propios colores (PNG o SVG), sin máscara. */
+    function esColor(name) { return /^img\(/.test(name || ''); }
+    /** Ícono monocromo (máscara con currentColor), o a color con img(…). size: 16 | 20 | 24 | 32. */
     function icon(name, size, extra)
     {
         size = size || 16;
@@ -182,7 +185,7 @@
         if (name)
         {
             var u = iconUrl(name);
-            if (u) s.style.setProperty('--ico', u);
+            if (u) { s.style.setProperty('--ico', u); if (esColor(name)) s.classList.add('ox-ico-color'); }
             else { s.classList.add('ox-ico-missing'); if (!/^url\(/.test(name)) s.dataset.icon = name; }
         }
         return s;
@@ -192,7 +195,8 @@
         has: function (n) { return !!ICONS[n]; },
         names: function () { return Object.keys(ICONS).sort(); },
         svg: function (n) { return ICONS[n] || null; },
-        url: iconUrl
+        url: iconUrl,
+        isColor: esColor
     };
 
     // ------------------------------------------------------------------ flotantes y menús
@@ -258,7 +262,7 @@
     function defineModule(name, order, install) { MODULES = MODULES.filter(function (m) { return m.name !== name; }); MODULES.push({ name: name, order: order, install: install }); MODULES.sort(function (a, b) { return a.order - b.order; }); }
 
     var KNOWN = ['id', 'title', 'appMark', 'theme', 'density', 'accent', 'quickAccess', 'search', 'titleEnd', 'backstage',
-        'ribbon', 'panes', 'documents', 'statusbar', 'commands', 'keymap', 'tables'];
+        'ribbon', 'panes', 'documents', 'statusbar', 'commands', 'keymap', 'tables', 'corners', 'embedded'];
 
     function createApp(host, def)
     {
@@ -276,6 +280,9 @@
         };
         root.append(regions.top, regions.main, regions.status, regions.overlay);
         host.classList.add('ox-host');
+        // Solo la cinta, dentro de una página que ya existe (contrato §21)
+        if (def.embedded) { host.classList.add('is-embedded'); root.classList.add('is-embedded'); }
+        if (def.corners === 'square') d.documentElement.setAttribute('data-ox-corners', 'square');
         host.append(root);
 
         var emitter = new Emitter(host);
@@ -574,10 +581,10 @@
             var ef = effectiveTheme(), dn = effectiveDensity(), html = d.documentElement;
             html.setAttribute('data-ox-theme', ef);
             html.setAttribute('data-ox-density', dn);
-            html.style.colorScheme = ef === 'oscuro' ? 'dark' : 'light';
+            if (!def.embedded) html.style.colorScheme = ef === 'oscuro' ? 'dark' : 'light';
             if (def.accent) root.style.setProperty('--ox-accent', def.accent);
             var T = w.InduxsoftTheme;
-            if (T && T.define && T.set)
+            if (T && T.define && T.set && !def.embedded)
             {
                 try
                 {
@@ -675,7 +682,7 @@
             if (coarse && coarse.removeEventListener) coarse.removeEventListener('change', onScheme);
             api.cleanup.forEach(function (f) { try { f(); } catch (e) { } });
             root.remove();
-            host.classList.remove('ox-host');
+            host.classList.remove('ox-host', 'is-embedded');
         };
 
         // ---------- partes ----------

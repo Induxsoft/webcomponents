@@ -80,8 +80,9 @@
 
         var fileBtn = h('button', { class: 'ox-tab ox-tab-file', type: 'button', 'data-ox-id': 'tab-file', 'aria-haspopup': 'true' }, (def.backstage && def.backstage.title) || 'Archivo');
         var tablist = h('div', { class: 'ox-tablist', role: 'tablist', 'aria-label': 'Cinta de opciones' });
+        var moreBtn = h('button', { class: 'ox-tab ox-tab-more', type: 'button', 'data-ox-id': 'tab-more', 'aria-haspopup': 'menu', 'aria-expanded': 'false', hidden: true }, 'Más', icon('chev-abajo', 12));
         var pinBtn = h('button', { class: 'ox-ribbon-pin', type: 'button', 'data-ox-id': 'ribbon-toggle' });
-        var tabrow = h('div', { class: 'ox-tabrow', 'data-ox-id': 'tabrow' }, fileBtn, tablist, h('div', { class: 'ox-tabrow-fill' }), pinBtn);
+        var tabrow = h('div', { class: 'ox-tabrow', 'data-ox-id': 'tabrow' }, fileBtn, tablist, moreBtn, h('div', { class: 'ox-tabrow-fill' }), pinBtn);
         var panelHost = h('div', { class: 'ox-ribbon-panels' });
         var card = h('div', { class: 'ox-ribbon-card', 'data-ox-id': 'ribbon' }, panelHost);
         var qatBelow = h('div', { class: 'ox-qat-below', hidden: true });
@@ -207,6 +208,7 @@
             var u = name ? NS.icons.url(name) : '';
             span.classList.toggle('ox-ico-missing', !!name && !u);
             if (u) span.style.setProperty('--ico', u); else span.style.removeProperty('--ico');
+            span.classList.toggle('ox-ico-color', !!u && NS.icons.isColor(name));
             span.classList.toggle('ox-ico-none', !name);
         }
         function setIcoSize(span, n)
@@ -1187,7 +1189,7 @@
         }
         function refreshTabs()
         {
-            tabs.forEach(function (T) { T.visible = tabVisible(T); T.btn.hidden = !T.visible; });
+            tabs.forEach(function (T) { T.visible = tabVisible(T); T.btn.hidden = !T.visible || !!T.over; });
             sets.forEach(function (S) { S.visible = S.tabs.some(function (T) { return T.visible; }); S.el.hidden = !S.visible; });
             var A = activeTab();
             if (activeId && (!A || !A.visible))
@@ -1196,6 +1198,36 @@
                 setActive(first ? first.id : null);
             }
         }
+        /**
+         * Pestañas que no caben: pasan a «Más», de la última hacia atrás. La activa siempre queda a la vista.
+         * Las contextuales no se pliegan.
+         */
+        function layoutTabs()
+        {
+            if (!tabrow.clientWidth) return;
+            var list = tabs.filter(function (T) { return T.visible && !T.set; });
+            tabs.forEach(function (T) { T.over = false; T.btn.hidden = !T.visible; });
+            moreBtn.hidden = true;
+            var fits = function () { return tablist.scrollWidth <= tablist.clientWidth + 1; };
+            if (!fits())
+            {
+                moreBtn.hidden = false;
+                for (var i = list.length - 1; i >= 0 && !fits(); i--)
+                {
+                    if (list[i].id === activeId) continue;
+                    list[i].over = true; list[i].btn.hidden = true;
+                }
+            }
+        }
+        function overTabs() { return tabs.filter(function (T) { return T.over && T.visible; }); }
+        function openMore(byKey)
+        {
+            var hd = api.openMenu(overTabs().map(function (T) { return { label: T.t.label, run: function () { onTabClick(T); T.btn.focus(); } }; }), moreBtn,
+                { focusFirst: !!byKey, onClose: function () { moreBtn.setAttribute('aria-expanded', 'false'); } });
+            moreBtn.setAttribute('aria-expanded', 'true');
+            return hd;
+        }
+        moreBtn.addEventListener('click', function (e) { openMore(e.detail === 0); });
         function activeTab() { return tabs.find(function (T) { return T.id === activeId; }) || null; }
         function setActive(id, silent)
         {
@@ -1213,6 +1245,7 @@
                 x.panel.hidden = !on;
             });
             ribbonEl.dataset.activeTab = activeId || '';
+            if (T && T.over) layoutTabs();
             if (prev !== activeId)
             {
                 scheduleLayout(true);
@@ -1239,7 +1272,7 @@
             if (popped) setPopped(false);
             commands.run('ox.backstage', undefined, { source: 'ribbon', control: { id: 'tab-file', type: 'file', el: fileBtn, def: null } });
         });
-        tipOf.set(fileBtn, function () { return { title: 'Archivo', description: 'Abrir, guardar, imprimir, opciones y más.', shortcut: 'Alt+F' }; });
+        tipOf.set(fileBtn, function () { return def.backstage && def.backstage.title ? { title: def.backstage.title, shortcut: 'Alt+F' } : { title: 'Archivo', description: 'Abrir, guardar, imprimir, opciones y más.', shortcut: 'Alt+F' }; });
 
         // ------------------------------------------------------------------ contraer y emergente
         pinBtn.addEventListener('click', function ()
@@ -1314,6 +1347,7 @@
         }
         function layoutNow()
         {
+            layoutTabs();
             var T = activeTab();
             if (!T || !ribbonVisible()) return;
             if (flyout) flyout.close();
@@ -1355,6 +1389,10 @@
             var lastW = 0;
             var ro = new ResizeObserver(function () { var wd = panelHost.clientWidth; if (wd !== lastW) { lastW = wd; scheduleLayout(); } });
             ro.observe(panelHost);
+            var lastR = 0;
+            var roTabs = new ResizeObserver(function () { var wd = tabrow.clientWidth; if (wd !== lastR) { lastR = wd; layoutTabs(); } });
+            roTabs.observe(tabrow);
+            api.cleanup.push(function () { roTabs.disconnect(); });
             api.cleanup.push(function () { ro.disconnect(); });
         }
         else { w.addEventListener('resize', scheduleLayout); api.cleanup.push(function () { w.removeEventListener('resize', scheduleLayout); }); }
@@ -1432,7 +1470,7 @@
             var t = val(def.title, api.ctx());
             t = t == null ? '' : String(t);
             if (titleEl.textContent !== t) titleEl.textContent = t;
-            if (t && d.title !== t) d.title = t;
+            if (t && !def.embedded && d.title !== t) d.title = t;
             var hasBs = commands.has('ox.backstage');
             fileBtn.disabled = !hasBs;
             refreshTabs();
@@ -1534,7 +1572,7 @@
         tabrow.addEventListener('keydown', function (e)
         {
             if (e.altKey || e.ctrlKey || e.metaKey) return;
-            var vis = [fileBtn].concat(tabs.filter(function (T) { return T.visible; }).map(function (T) { return T.btn; })).filter(function (b) { return !b.disabled; });
+            var vis = [fileBtn].concat(tabs.filter(function (T) { return T.visible && !T.over; }).map(function (T) { return T.btn; }), moreBtn.hidden ? [] : [moreBtn]).filter(function (b) { return !b.disabled; });
             var i = vis.indexOf(e.target);
             if (i < 0) return;
             var go = function (j) { var b = vis[(j + vis.length) % vis.length]; b.focus(); var T = tabs.find(function (x) { return x.btn === b; }); if (T && !collapsed) setActive(T.id); };
@@ -1598,9 +1636,10 @@
             if (!fileBtn.hidden) out.push({ el: fileBtn, key: 'F', disabled: fileBtn.disabled, act: function () { ktClose(); commands.run('ox.backstage', undefined, { source: 'keytip', control: { id: 'tab-file', type: 'file', el: fileBtn, def: null } }); } });
             tabs.forEach(function (T)
             {
-                if (!T.visible) return;
+                if (!T.visible || T.over) return;
                 out.push({ el: T.btn, key: T.t.keytip, label: T.t.label, tab: true, act: function () { goTab(T); } });
             });
+            if (!moreBtn.hidden) out.push({ el: moreBtn, label: 'Más', act: function () { ktClose(); openMore(true); } });
             var n = 0;
             qatItems.forEach(function (C)
             {

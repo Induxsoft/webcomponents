@@ -82,6 +82,8 @@ html[data-ox-density="tactil"] .ox-qat-btn { width: 40px; height: 36px; }
 .ox-tablist.no-active .ox-tab.is-active { font-weight: 400; color: var(--ox-text); }
 .ox-tablist.no-active .ox-tab.is-active::after { display: none; }
 .ox-tab-file { margin-right: 2px; }
+.ox-tab-more { gap: 4px; padding-top: 0; }
+.ox-tab-more .ox-ico { color: var(--ox-text-2); }
 .ox-ctxset { position: relative; display: flex; flex-direction: column; margin-left: 6px; padding: 0 2px; }
 .ox-ctxset::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; border-radius: 1px; background: var(--ox-ctx-c, var(--ox-accent)); }
 .ox-ctxset-label {

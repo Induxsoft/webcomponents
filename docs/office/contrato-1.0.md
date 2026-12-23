@@ -472,3 +472,12 @@ Todo es opcional; lo de 0.1 funciona igual.
 - **Archivo:** cubre toda la ventana, incluida la barra de título (Office deja la barra de título visible).
 - **Sin implementar en 1.0:** `tooltip.image` y `simplified`; siguen reservados con lo de «Pendiente para 0.2».
 
+## 21. Agregados en 1.1.0
+
+Todo es opcional; una app de 1.0 se ve y funciona igual.
+
+- **Pestañas que no caben:** cuando la fila se queda sin espacio, las últimas pasan a un menú «Más» (antes se cortaban). La activa siempre queda a la vista; las contextuales no se pliegan.
+- **Íconos a color:** `icon: 'img("/ruta/ventas.png")'` dibuja la imagen con sus propios colores (PNG o SVG). `url(…)` sigue siendo una máscara de un color.
+- **`corners: 'square'`:** quita las esquinas redondeadas de la cinta, los menús, Archivo y los diálogos (`html[data-ox-corners="square"]`).
+- **`embedded: true`:** solo la cinta y Archivo, dentro de una página que ya existe. `host` toma el alto de la cinta; no se dibujan área de trabajo ni barra de estado; no se cambian el tema (`data-et-theme`), el esquema de color ni el título de la página. Lo usa el entorno web de V12 (webshell). Si la página tiene tablas propias, conviene `tables: { auto: false }`.
+- **`InduxsoftOffice.icons.isColor(nombre)`:** dice si el ícono es `img(…)`.
