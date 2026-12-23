@@ -233,6 +233,7 @@ html[data-ox-density="tactil"] .ox-ico-16 { width: 20px; height: 20px; }
 html[data-ox-corners="square"] { --ox-radius: 0px; --ox-radius-lg: 0px; }
 html[data-ox-corners="square"] :is(.ox-app, .ox-menu, .ox-overlay-host) :not(.ox-doctab-dirty) { border-radius: 0; }
 html[data-ox-corners="square"] .ox-menu { border-radius: 0; }
+html[data-ox-corners="square"] :is(.ox-tab, .ox-bs-item)::after, html[data-ox-corners="square"] .ox-bs-item::before { border-radius: 0; }
 html[data-ox-corners="square"] .ox-ribbon-card { box-shadow: 0 0 0 1px var(--ox-stroke-2); }
 
 /* ===== src/office/css/20-ribbon.css ===== */
