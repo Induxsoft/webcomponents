@@ -53,6 +53,10 @@ Herramientas (y `tests/VERSIONES.md`, el resultado de correr el banco con las ve
   con `tab-exit` (Esc y Mayús+Esc, parada de Tab, Mayús+Tab, salida en los bordes, Ctrl+Tab, `row-buttons`, secuencia
   de captura, `<dialog>` modal, `focus()` desde código). Las pruebas `igual-*` fijan lo que Tab y Esc hacían antes y
   deben pasar también con beta.8. Sin atributos, el banco da 286 de 286 iguales contra la referencia de beta.8.
+- `node tests/tecleo/run.mjs [--src <editable.js>] [--filtro <id>]`: teclear sin pausa y signo (2.0.0-beta.10). Compara una
+  ráfaga de teclas con las mismas teclas una por una, en cada `enter-mode`, en modo virtual y con `tab-exit`; diálogo, foco
+  o tabla que se quita a la mitad; `shortcut-propagation`; `-` y `.` como primera tecla. Las pruebas `igual-*` fijan lo que
+  ya hacía con una sola celda y deben pasar también con beta.9. Sin atributos, el banco da las mismas fotos que beta.9.
 - `node tests/inputkey/run.mjs [--src <induxsoft.controls.js>] [--filtro <id>] [--verbose]`: pruebas unitarias con
   aserciones de InputKey (`<input-key>`), aparte del banco: Esc, «Cancelar», selección automática, codificación del
   texto y búsquedas simultáneas (IK-1 a IK-5), con datos ficticios y el servidor simulado en la página. Sale con 1 si

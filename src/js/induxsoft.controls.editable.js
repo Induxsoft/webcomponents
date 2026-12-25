@@ -909,7 +909,7 @@ class EditTable extends HTMLElement
     _dataArrayBackup = null;
     _sorTable=true;
     // F1: versión y funciones disponibles (R6). La lista se llena en las fases siguientes.
-    static version = "2.0.0-beta.9";   // salir con el teclado (tab-exit: Esc, parada de Tab, Mayús+Tab y salida en los bordes); row-buttons (barra de agregar y quitar renglón), empty-search en Lookup, show-option-text y Enter en Select; captura declarativa (name, Lookup, formula, rutas, rowchange); integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
+    static version = "2.0.0-beta.10";   // teclas sin pausa entre celdas y signo como primera tecla; salir con el teclado (tab-exit: Esc, parada de Tab, Mayús+Tab y salida en los bordes); row-buttons (barra de agregar y quitar renglón), empty-search en Lookup, show-option-text y Enter en Select; captura declarativa (name, Lookup, formula, rutas, rowchange); integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
     static features = [];
 
     constructor()
@@ -2021,10 +2021,12 @@ class EditTable extends HTMLElement
         if (this.hasAttribute('cards-responsive')) this.cardsResponsive = (this.getAttribute('cards-responsive')=='true');
         if (this.hasAttribute('editable-responsive')) this.editableResponsive = (this.getAttribute('editable-responsive')=='true');
         // F1 (P37): opción nueva, apagada por omisión.
+        if (this.hasAttribute('shortcut-propagation')) this.ShortcutPropagation = (this.getAttribute('shortcut-propagation')=='true');
         if (this.hasAttribute('click-propagation')) this.ClickPropagation = (this.getAttribute('click-propagation')=='true');
         this._readVisualAttributes();
     }
     autoConfirm=false;
+    ShortcutPropagation=false;   // true (shortcut-propagation) deja que Ctrl o Meta con una letra que la tabla no usa llegue a la página
     ClickPropagation=false;   // F1 (P37): true deja que el clic de una celda llegue a la fila y a los ancestros
     _fireBlur=true;
     setAutoConfirm()
@@ -2242,6 +2244,7 @@ class EditTable extends HTMLElement
         SetSelectorKeyEventHandler:function(selector, _current)
         {
             const funct = (e) => {
+                if (this._f8Pend && !e.ctrlKey && !e.metaKey && this._f8Tecleo(e, selector, _current)) return;   // hay teclas en espera: esta va después, en orden
                 if (this._f6Tecla(e, selector)) return;   // F6: Ctrl+Inicio/Fin, RePág/AvPág y Ctrl+Supr en el orden visible
                 if (this._f4Tecla(e)) return;   // F4: Ctrl+C copia (§4.2), Espacio marca la fila (§4.1)
                 if (this._f8Tecla?.(e, selector)) return;   // F8a: F3 de la búsqueda, Ctrl+F a la barra, Tab/Enter de la secuencia de captura
@@ -2254,7 +2257,8 @@ class EditTable extends HTMLElement
                 if (f1Atajo)
                 {
                     if (!['c', 'v', 'x', 'a'].includes(e.key.toLowerCase())) e.preventDefault();
-                    e.stopPropagation();
+                    else e.stopPropagation();
+                    if (!this.ShortcutPropagation) e.stopPropagation();
                     return;
                 }
                 e.preventDefault();
@@ -3258,6 +3262,7 @@ class EditTable extends HTMLElement
             this._f1Edicion = { input, inicial: this.EdiTable.GetInputValue(input, this._getCurren(), columnDef) };
 
         input.focus();
+        this._f8Signo(input, f1Texto);   // «-» o «.» como primera tecla de un Number
         this.EdiTable.SetInputEventHandler(input,this._getCurren()); 
         this._tePrepararEditor?.(input);   // TE: con tab-exit, Tab sale en los bordes y Mayús+Tab va a la izquierda
         this._f8PrepararEditor?.(input);   // F8a: Tab/Enter del editor con secuencia de captura
@@ -11283,7 +11288,10 @@ class EditTable extends HTMLElement
     // (1) Tecleo rápido en el selector (lector de códigos): hoy cada tecla programa su propio StartEdit en un
     // setTimeout de 1 ms; las que llegan antes de que exista el editor se pierden o lanzan TypeError. Ahora la
     // primera programa el StartEdit con el mismo retraso y las siguientes se acumulan: los caracteres se agregan
-    // al texto inicial y las demás teclas (Enter, Tab, flechas) se repiten en el editor ya creado, en orden.
+    // al texto inicial y las demás teclas (Enter, Tab, flechas) se repiten en el editor ya creado, en orden. Si una de
+    // ellas cierra el editor, lo que falta sigue en la celda que quedó marcada (_f8Repetir): «7 Enter 9 Enter» captura
+    // dos celdas.
+    static { this.features.push('keyqueue'); }   // beta.10: varias celdas seguidas y signo como primera tecla
     _f8Pend = null;
     _f8Tecleo(e, selector, cur)
     {
@@ -11294,27 +11302,107 @@ class EditTable extends HTMLElement
             if (!imprimible) return false;
             const p = { td: selector.closest('td'), texto: k, teclas: [] };
             this._f8Pend = p;
+            this._f8Vigilar();
             setTimeout(() => {
                 this._f8Pend = null;
                 const td = (p.td && p.td.isConnected ? p.td : selector.closest('td'));
-                if (!td) return;
+                if (!td || !this.isConnected || !this.EdiTable.GetSelector()) return;   // la tabla se quitó o se volvió a dibujar
                 (cur ?? this).StartEdit(td, p.texto);
-                const input = this.EdiTable.GetInput();
-                if (!input) return;
-                for (const t of p.teclas)
-                {
-                    const i = this.EdiTable.GetInput();
-                    if (!i) break;
-                    i.dispatchEvent(new KeyboardEvent('keydown', { key: t.key, code: t.code, shiftKey: t.shiftKey, ctrlKey: t.ctrlKey, altKey: t.altKey, metaKey: t.metaKey, bubbles: true, cancelable: true, composed: true }));
-                }
+                // Con un signo solo, después de que _f8Signo lo escriba (también en una microtarea)
+                if (EditTable._f8SignoSolo.test(p.texto)) queueMicrotask(() => this._f8Repetir(p.teclas, true));
+                else this._f8Repetir(p.teclas, true);
             }, 1);
             e.preventDefault(); e.stopPropagation();
             return true;
         }
-        if (imprimible && !this._f8Pend.teclas.length) this._f8Pend.texto += k;
+        if (imprimible && !this._f8Pend.teclas.length && !this._f8Pend.espera) this._f8Pend.texto += k;
         else if (!['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'AltGraph'].includes(k)) this._f8Pend.teclas.push({ key: k, code: e.code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey });
         e.preventDefault(); e.stopPropagation();
         return true;
+    }
+    // Repite en orden las teclas guardadas. Con el editor abierto van todas seguidas (nada puede colarse entre ellas).
+    // Con el editor cerrado va una por turno en la celda marcada, con el mismo manejador de una tecla real: así corre antes
+    // lo que la página haya programado (un diálogo, un cambio de foco) y las teclas nuevas se forman detrás. Se descartan
+    // si el foco sale de la tabla o la tabla se quita. Cada paso consume una tecla: una celda no editable no lo detiene.
+    _f8Repetir(teclas, inicial)
+    {
+        while (teclas.length)
+        {
+            if (!this.isConnected) return;
+            const i = this.EdiTable.GetInput();
+            if (!(inicial && i) && !this._shadow?.activeElement) return;
+            inicial = false;
+            if (!i) break;
+            const t = teclas.shift();
+            if (this._f8Emitir(i, t) && this.EdiTable.GetInput() === i) this._f8Escribir(i, t);
+            if (this.EdiTable.GetInput() !== i) return this._f8Despues(teclas);
+        }
+        if (!teclas.length) return;
+        const selector = this.EdiTable.GetSelector();
+        if (!selector) return;
+        this._f8Emitir(selector, teclas.shift());
+        const p = this._f8Pend;
+        if (!p) return this._f8Despues(teclas);
+        // Era un carácter: abre la celda (_f8Tecleo) y lo demás se forma detrás de él.
+        for (const t of teclas)
+        {
+            if (!p.teclas.length && t.key.trim().length == 1 && !((t.ctrlKey || t.metaKey) && !t.altKey)) p.texto += t.key;
+            else p.teclas.push(t);
+        }
+    }
+    _f8Despues(teclas)
+    {
+        if (!teclas.length) return;
+        const p = { td: null, texto: '', teclas, espera: true };
+        this._f8Pend = p;
+        this._f8Vigilar();
+        setTimeout(() => {
+            if (this._f8Pend !== p) return;
+            this._f8Pend = null;
+            this._f8Repetir(teclas);
+        }, 1);
+    }
+    // Mientras hay teclas en espera, un atajo (Ctrl+S, Ctrl+Enter…) también espera su turno: la página suele atenderlo en
+    // document, antes que la tabla, y guardaría sin lo que falta capturar. Ctrl+C, V, X y A siguen su curso.
+    _f8Vigia = null;
+    _f8Vigilar()
+    {
+        if (this._f8Vigia) return;
+        this._f8Vigia = (e) => {
+            if (!this._f8Pend) { window.removeEventListener('keydown', this._f8Vigia, true); this._f8Vigia = null; return; }
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || !this._shadow?.activeElement || /^([cvxa]|Control|Meta|Shift)$/i.test(e.key ?? '')) return;
+            e.preventDefault(); e.stopImmediatePropagation();
+            this._f8Pend.teclas.push({ key: e.key, code: e.code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey });
+        };
+        window.addEventListener('keydown', this._f8Vigia, true);
+    }
+    _f8Emitir(el, t)
+    {
+        return el.dispatchEvent(new KeyboardEvent('keydown', { key: t.key, code: t.code, shiftKey: t.shiftKey, ctrlKey: t.ctrlKey, altKey: t.altKey, metaKey: t.metaKey, bubbles: true, cancelable: true, composed: true }));
+    }
+    // Un keydown por código no escribe: se hace lo que haría el navegador en el editor abierto.
+    _f8Escribir(input, t)
+    {
+        if ((t.ctrlKey || t.metaKey) && !t.altKey) return;
+        const tipo = (input.getAttribute('type') ?? '').toLowerCase();
+        if (input.tagName == 'INPUT' && tipo == 'checkbox') { if (t.key === ' ') input.click(); return; }
+        if (input.tagName != 'INPUT' && input.tagName != 'TEXTAREA') return;
+        if (t.key.length == 1) document.execCommand('insertText', false, t.key);
+        else if (t.key === 'Backspace') document.execCommand('delete');
+        else if (t.key === 'Delete') document.execCommand('forwardDelete');
+        else if (t.key === 'Enter' && input.tagName == 'TEXTAREA') document.execCommand('insertText', false, '\n');
+    }
+    // StartEdit con «-», «.» o «-.»: input[type=number] descarta ese valor al asignarlo («-5» quedaba en 5). Se escribe como
+    // si se tecleara, después del código que lo haya hecho ya desde InputCreated (en ese caso no se repite).
+    static _f8SignoSolo = /^(-|\.|-\.)$/;
+    _f8Signo(input, texto)
+    {
+        if (!input || input.tagName != 'INPUT' || input.type != 'number' || input.value !== '' || !EditTable._f8SignoSolo.test(String(texto ?? ''))) return;
+        let escrito = false;
+        input.addEventListener('input', () => { escrito = true; }, { once: true });
+        queueMicrotask(() => {
+            if (!escrito && input.value === '' && this._shadow?.activeElement === input) document.execCommand('insertText', false, String(texto));
+        });
     }
     // (2) CellFocus con una edición abierta: si al confirmar alguien vuelve a dibujar (por ejemplo _printRows en
     // FieldUpdated), la celda destino queda desconectada; se busca la equivalente (misma fila de datos y columna).
