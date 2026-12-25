@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pruebas de tecleo sin pausa y de signo de EdiTable (beta.10). Cada prueba afirma lo que espera (no son fotos). Datos ficticios.
+// Pruebas de tecleo sin pausa y de signo de EdiTable (beta.10 y beta.11). Cada prueba afirma lo que espera (no son fotos). Datos ficticios.
 //
 //   node tests/tecleo/run.mjs [--src ruta/induxsoft.controls.editable.js] [--filtro texto]
 //
@@ -99,6 +99,8 @@ const SEC = {
   signo: [['-', '5', 'Enter', '.', '5', 'Enter', 'ArrowRight', '-', '.', '2', '5', 'Enter']],
   texto: [['1', 'Tab', '2', 'Tab', 'Tab', '3', 'Tab', 'h', 'Space', 'j', 'Backspace', 'Enter']],
   abierta: [['7', 'Enter', '9']],
+  // beta.11: Enter, F2 y Supr también tardan en abrir la celda
+  abre: [['Enter', 'Tab', '9', 'Enter'], ['F2', 'Tab', '9', 'Enter'], ['F2', '7', 'Enter', 'F2', 'Tab', '4', 'Enter'], ['Delete', '4', 'Tab', 'Delete', '5', 'Enter'], ['F2', 'Escape', 'ArrowDown', 'F2', 'ArrowDown', '6', 'Enter']],
 };
 const MODOS = {
   current: {}, 'next-cell': { 'enter-mode': 'next-cell', 'skip-readonly': 'true' }, 'next-row': { 'enter-mode': 'next-row' }, down: { 'enter-mode': 'down' },
@@ -192,6 +194,27 @@ prueba('foco-6', 'la página vuelve a dibujar la tabla mientras se abre la celda
   const p = await abrir(b); await celda(p, 0, 0);
   await p.evaluate(() => { const t = document.getElementById('t'); t.shadowRoot.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '5', bubbles: true, cancelable: true, composed: true })); t._printRows(); });
   await p.waitForTimeout(60); igual((await estado(p)).datos[0], '100|200|x0|300|n0', 'datos');
+});
+
+// ---------- Select (beta.11): abrir y salir sin pausa ----------
+const SEL = { cols: '<edit-th field="n" type="Text">Nota</edit-th><edit-th field="t" type="Select" keyfield="k">Tipo</edit-th><edit-th field="c" type="Number">C</edit-th><edit-th field="d" type="Select" keyfield="kd">Otro</edit-th>',
+  script: "var o = { 1: 'Uno', 2: 'Dos', 3: 'Tres', 4: 'Trece' }; t.Columns[1].options = o; t.Columns[3].options = o; t.DataArray.forEach(function (r) { r.k = '1'; r.t = 'Uno'; r.kd = '2'; r.d = 'Dos'; }); t._printRows();" };
+const elegidos = (p) => p.evaluate(() => { const t = document.getElementById('t'), a = document.activeElement; return { filas: t.DataArray.map(r => [r.n, r.k, r.t, r.c, r.kd, r.d].join('|')), celda: a === t ? t.CurrentRowIndex() + ',' + t.CurrentColIndex() : (a.id || a.tagName), edita: !!t.Editing, editor: (t.EdiTable.GetInput() || {}).value ?? null }; });
+const SECSEL = { 'enter-tab': ['Enter', 'Tab'], 'f2-tab': ['F2', 'Tab'], supr: ['Delete', 'Tab'], esc: ['Enter', 'Escape'], abierta: ['F2'], flecha: ['F2', 'ArrowDown', 'Tab', '5', 'Tab', 'F2', 'ArrowUp', 'Tab'],
+  fin: ['F2', 'End', 'Tab', 'Shift+Tab', 'ArrowLeft', 'ArrowLeft', 'F2', 'Home', 'Tab'], letra: ['F2', 't', 'Tab'], letras: ['F2', 't', 'r', 'e', 'c', 'Tab'], seguidas: ['F2', 'ArrowDown', 'Tab', 'F2', 'Tab', 'F2', 'ArrowDown', 'Enter'], 'desde-texto': ['ArrowLeft', 'x', 'Tab', 'Enter', 'Tab', '8', 'Enter'] };
+for (const [m, attrs] of Object.entries(MODOS)) for (const [s, l] of Object.entries(SECSEL)) {
+  prueba(`select-${m}-${s}`, `Select, ráfaga y teclas reales sin pausa igual que despacio (${m}): ${l.join(' ')}`, async (b) => {
+    const sale = [];
+    for (const teclea of [despacio, rafaga, async (p, ...ks) => { for (const k of ks) await p.keyboard.press(k); await p.waitForTimeout(150); }]) {
+      const p = await abrir(b, { ...SEL, attrs }); await celda(p, 0, 1); await teclea(p, ...l); sale.push(await elegidos(p));
+      if (p._errores.length) throw new Fallo('errores JS: ' + p._errores.join(' | ')); await p.close();
+    }
+    igual(sale[1], sale[0], 'ráfaga'); if (s !== 'letras') igual(sale[2], sale[0], 'teclas reales');   // la búsqueda por varias letras del navegador empieza de cero si la primera llegó antes de abrir
+  });
+}
+prueba('select-foco', 'Enter y Tab en la misma tarea: el foco se queda en la tabla, en la celda siguiente, y el dato no cambia', async (b) => {
+  const p = await abrir(b, SEL); await celda(p, 0, 1); await rafaga(p, 'Enter', 'Tab');
+  igual(await elegidos(p), { filas: ['n0|1|Uno|300|2|Dos', 'n1|1|Uno|301|2|Dos', 'n2|1|Uno|302|2|Dos'], celda: '0,2', edita: false, editor: null }, 'estado');
 });
 
 // ---------- signo ----------

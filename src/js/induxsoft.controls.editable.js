@@ -909,7 +909,7 @@ class EditTable extends HTMLElement
     _dataArrayBackup = null;
     _sorTable=true;
     // F1: versión y funciones disponibles (R6). La lista se llena en las fases siguientes.
-    static version = "2.0.0-beta.10";   // teclas sin pausa entre celdas y signo como primera tecla; salir con el teclado (tab-exit: Esc, parada de Tab, Mayús+Tab y salida en los bordes); row-buttons (barra de agregar y quitar renglón), empty-search en Lookup, show-option-text y Enter en Select; captura declarativa (name, Lookup, formula, rutas, rowchange); integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
+    static version = "2.0.0-beta.11";   // teclas mientras Enter, F2 o Supr abren la celda (Select: Enter y Tab sin pausa); teclas sin pausa entre celdas y signo como primera tecla; salir con el teclado (tab-exit: Esc, parada de Tab, Mayús+Tab y salida en los bordes); row-buttons (barra de agregar y quitar renglón), empty-search en Lookup, show-option-text y Enter en Select; captura declarativa (name, Lookup, formula, rutas, rowchange); integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
     static features = [];
 
     constructor()
@@ -2294,18 +2294,11 @@ class EditTable extends HTMLElement
                     case "Enter":
                         if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) this._f10AbrirFila?.(selector);   // F10: rowopen en solo lectura (StartEdit sigue igual)
                     case "F2":
-                        setTimeout(function(){
-                            _current.StartEdit(selector.closest('td'),"");
-                        },1);
+                        this._f8Abrir(selector, _current, { texto: '', espera: true });
                         break;
                     case "Delete":
                         if (_current.AutoDelRow && e.ctrlKey) _current.DeleteCurrentRow();
-                        if (!e.ctrlKey)
-                        {
-                            setTimeout(function(){
-                                _current.StartEdit(selector.closest('td'),"",true);
-                            },1);
-                        }
+                        if (!e.ctrlKey) this._f8Abrir(selector, _current, { texto: '', espera: true, limpiar: true });
                         break;
                     case "ArrowUp":
                         _current.NavUp(selector.closest('td'));
@@ -11300,18 +11293,7 @@ class EditTable extends HTMLElement
         if (!this._f8Pend)
         {
             if (!imprimible) return false;
-            const p = { td: selector.closest('td'), texto: k, teclas: [] };
-            this._f8Pend = p;
-            this._f8Vigilar();
-            setTimeout(() => {
-                this._f8Pend = null;
-                const td = (p.td && p.td.isConnected ? p.td : selector.closest('td'));
-                if (!td || !this.isConnected || !this.EdiTable.GetSelector()) return;   // la tabla se quitó o se volvió a dibujar
-                (cur ?? this).StartEdit(td, p.texto);
-                // Con un signo solo, después de que _f8Signo lo escriba (también en una microtarea)
-                if (EditTable._f8SignoSolo.test(p.texto)) queueMicrotask(() => this._f8Repetir(p.teclas, true));
-                else this._f8Repetir(p.teclas, true);
-            }, 1);
+            this._f8Abrir(selector, cur, { texto: k });
             e.preventDefault(); e.stopPropagation();
             return true;
         }
@@ -11319,6 +11301,26 @@ class EditTable extends HTMLElement
         else if (!['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'AltGraph'].includes(k)) this._f8Pend.teclas.push({ key: k, code: e.code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey });
         e.preventDefault(); e.stopPropagation();
         return true;
+    }
+    // Abre la celda marcada un instante después de la tecla (un carácter, o Enter, F2 y Supr); lo que llegue antes se forma en
+    // p.teclas. Sin esto, «Enter Tab» sin pausa movía la marca y StartEdit recibía una celda que ya no existía (TypeError).
+    // espera: los caracteres no van al texto inicial, se escriben en el editor ya abierto. limpiar: lo abre vacío (Supr).
+    _f8Abrir(selector, cur, p)
+    {
+        if (this._f8Pend) return;
+        p.td = selector.closest('td');
+        p.teclas = [];
+        this._f8Pend = p;
+        this._f8Vigilar();
+        setTimeout(() => {
+            this._f8Pend = null;
+            const td = (p.td && p.td.isConnected ? p.td : selector.closest('td'));
+            if (!td || !this.isConnected || !this.EdiTable.GetSelector()) return;   // la tabla se quitó o se volvió a dibujar
+            (cur ?? this).StartEdit(td, p.texto, p.limpiar);
+            // Con un signo solo, después de que _f8Signo lo escriba (también en una microtarea)
+            if (EditTable._f8SignoSolo.test(p.texto)) queueMicrotask(() => this._f8Repetir(p.teclas, true));
+            else this._f8Repetir(p.teclas, true);
+        }, 1);
     }
     // Repite en orden las teclas guardadas. Con el editor abierto van todas seguidas (nada puede colarse entre ellas).
     // Con el editor cerrado va una por turno en la celda marcada, con el mismo manejador de una tecla real: así corre antes
@@ -11343,10 +11345,10 @@ class EditTable extends HTMLElement
         this._f8Emitir(selector, teclas.shift());
         const p = this._f8Pend;
         if (!p) return this._f8Despues(teclas);
-        // Era un carácter: abre la celda (_f8Tecleo) y lo demás se forma detrás de él.
+        // Abre la celda (_f8Abrir) y lo demás se forma detrás.
         for (const t of teclas)
         {
-            if (!p.teclas.length && t.key.trim().length == 1 && !((t.ctrlKey || t.metaKey) && !t.altKey)) p.texto += t.key;
+            if (!p.espera && !p.teclas.length && t.key.trim().length == 1 && !((t.ctrlKey || t.metaKey) && !t.altKey)) p.texto += t.key;
             else p.teclas.push(t);
         }
     }
@@ -11386,11 +11388,28 @@ class EditTable extends HTMLElement
         if ((t.ctrlKey || t.metaKey) && !t.altKey) return;
         const tipo = (input.getAttribute('type') ?? '').toLowerCase();
         if (input.tagName == 'INPUT' && tipo == 'checkbox') { if (t.key === ' ') input.click(); return; }
+        if (input.tagName == 'SELECT') return this._f8Elegir(input, t);
         if (input.tagName != 'INPUT' && input.tagName != 'TEXTAREA') return;
         if (t.key.length == 1) document.execCommand('insertText', false, t.key);
         else if (t.key === 'Backspace') document.execCommand('delete');
         else if (t.key === 'Delete') document.execCommand('forwardDelete');
         else if (t.key === 'Enter' && input.tagName == 'TEXTAREA') document.execCommand('insertText', false, '\n');
+    }
+    // En un Select cerrado: arriba, abajo, Inicio y Fin cambian la opción, y las letras buscan la que empieza así.
+    _f8Elegir(input, t)
+    {
+        const o = [...input.options], i = input.selectedIndex;
+        let j = { ArrowDown: Math.min(i + 1, o.length - 1), ArrowUp: Math.max(i - 1, 0), Home: 0, End: o.length - 1 }[t.key];
+        if (t.key.length == 1)
+        {
+            const b = input._f8Busca = (input._f8Busca ?? '') + t.key.toLowerCase();
+            const desde = (b.length == 1 ? i + 1 : Math.max(i, 0));
+            const n = o.findIndex((x, k) => o[(desde + k) % o.length].text.trim().toLowerCase().startsWith(b));
+            if (n >= 0) j = (desde + n) % o.length;
+        }
+        if (j == undefined || j < 0 || j === i) return;
+        input.selectedIndex = j;
+        for (const n of ['input', 'change']) input.dispatchEvent(new Event(n, { bubbles: true }));
     }
     // StartEdit con «-», «.» o «-.»: input[type=number] descarta ese valor al asignarlo («-5» quedaba en 5). Se escribe como
     // si se tecleara, después del código que lo haya hecho ya desde InputCreated (en ese caso no se repite).
